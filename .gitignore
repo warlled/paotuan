@@ -15,4 +15,5 @@ node_modules/
 !public/apple-touch-icon.png
 !public/brand-mark.png
 !public/brand-mark.webp
+!android/app/src/main/res/**/*.png
 

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WonderWeb</string>
+    <string name="site_url">https://paotuan.onrender.com</string>
+    <string name="offline_title">暂时连不上服务器</string>
+    <string name="offline_hint">请检查网络连接，或稍后再试。</string>
+    <string name="retry">重新加载</string>
+</resources>
