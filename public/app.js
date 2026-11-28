@@ -4130,7 +4130,7 @@ function isLocalHostName(host) {
 }
 
 function shareOrigin() {
-  const fallback = (meta && meta.publicBase) || "https://www.wonderweb.com";
+  const fallback = (meta && meta.publicBase) || "https://paotuan.onrender.com";
   return isLocalHostName(location.hostname) ? String(fallback).replace(/\/+$/, "") : location.origin;
 }
 
