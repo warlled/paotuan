@@ -2111,7 +2111,7 @@ function ownScenario(entry, id) {
 }
 
 function scenarioShareUrl(id) {
-  const base = String(engine.config.publicBase || "https://wonderweb.com").replace(/\/+$/, "");
+  const base = String(engine.config.publicBase || "https://www.wonderweb.com").replace(/\/+$/, "");
   const url = new URL(`${base}/scenario/${encodeURIComponent(id)}`);
   if (shareKey) url.searchParams.set("k", shareKey);
   return url.toString();
@@ -2490,7 +2490,7 @@ const AUTH_VERIFICATION_DEBUG_ENABLED = /^(?:1|true|yes|on)$/i.test(
   String(process.env.AUTH_VERIFICATION_DEBUG || "")
 );
 const AUTH_PUBLIC_BASE = String(
-  process.env.PUBLIC_BASE_URL || engine.config.publicBase || "https://wonderweb.com"
+  process.env.PUBLIC_BASE_URL || engine.config.publicBase || "https://www.wonderweb.com"
 ).replace(/\/+$/, "");
 const EMAIL_DELIVERY_ENABLED = Boolean(
   String(process.env.RESEND_API_KEY || "").trim() && String(process.env.EMAIL_FROM || "").trim()
@@ -6189,7 +6189,7 @@ async function handleRequest(req, res) {
   if (p === "/api/meta") {
     return send(res, 200, {
       // 本机/内网打开页面时，分享链接要回落到这个公开地址
-      publicBase: String(engine.config.publicBase || "https://wonderweb.com"),
+      publicBase: String(engine.config.publicBase || "https://www.wonderweb.com"),
       scenarios: scenarioListFor(entry),
       presets: engine.listPresets(presetDirFor(entry)),
       attrs: engine.ATTRS,

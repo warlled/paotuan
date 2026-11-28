@@ -6,7 +6,7 @@
   "maxConcurrentModels": 4,
   "bindHost": "0.0.0.0",
   "requireInvite": false,
-  "publicBase": "https://wonderweb.com",
+  "publicBase": "https://www.wonderweb.com",
   "reasoningEffort": "low",
   "shareKey": "gmv1f7"
 }
