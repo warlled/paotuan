@@ -80,24 +80,41 @@ function selectedScenario() {
   return (meta?.scenarios || []).find((scenario) => scenario.id === setupState.scenarioId) || null;
 }
 
+function playStyleLabel(style) {
+  return {
+    "open-world": "开放世界",
+    dnd: "DND 队伍冒险",
+    coc: "CoC 调查",
+    content: "内容剧本",
+  }[style] || "内容剧本";
+}
+
 function effectiveMode() {
-  return $("mode-select")?.value === "trpg" ? "trpg" : "free";
+  const value = $("mode-select")?.value;
+  return ["free", "coc", "dnd"].includes(value) ? value : "free";
 }
 
 function updateModeControls() {
   const mode = effectiveMode();
-  const trpg = mode === "trpg";
-  $("difficulty-options")?.classList.toggle("hidden", !trpg);
-  $("goal-field")?.classList.toggle("hidden", !trpg);
-  $("ability-field")?.classList.toggle("hidden", trpg);
-  $("critfail-setting")?.classList.toggle("hidden", !trpg);
-  if ($("mode-step-title")) $("mode-step-title").textContent = trpg ? "四、玩法与难度" : "四、玩法";
+  const free = mode === "free";
+  const dnd = mode === "dnd";
+  $("difficulty-options")?.classList.toggle("hidden", free);
+  $("goal-field")?.classList.toggle("hidden", free);
+  $("ability-field")?.classList.toggle("hidden", !free);
+  $("critfail-setting")?.classList.toggle("hidden", free);
+  for (const id of ["c-dnd-class-field", "c-dnd-ancestry-field", "c-dnd-prof-field"]) {
+    $(id)?.classList.toggle("hidden", !dnd);
+  }
+  if ($("mode-step-title")) $("mode-step-title").textContent = free ? "四、玩法" : "四、玩法与难度";
   const note = $("mode-note");
   if (note) {
-    note.textContent = trpg
-      ? "当前为跑团规则，难度与目标/动机会参与角色和推演；能力栏不参与跑团规则。"
-      : "当前为自由探索，难度与目标/动机已隐藏；可填写角色能力。";
+    note.textContent = mode === "dnd"
+      ? "DND 队伍冒险启用职业、AC、先攻、动作经济、短休长休与法术/职业资源；开放路线和非战斗解法仍然有效。"
+      : mode === "coc"
+        ? "CoC 调查启用 d20 技能检定、理智代价、证据与未知威胁；不会强制玩家进入固定案件。"
+        : "当前为自由探索，难度与目标/动机已隐藏；可填写角色能力。";
   }
+  updateDerived();
 }
 
 function updateScenarioEntry() {
@@ -122,14 +139,16 @@ function openCharacterSetup() {
     return;
   }
   $("entry-error").textContent = "";
+  $("mode-select").value = scenario.playStyle === "dnd" ? "dnd" : scenario.playStyle === "coc" ? "coc" : "free";
   $("scenario-main").classList.add("hidden");
   $("character-setup").classList.remove("hidden");
   $("character-scenario-title").textContent = scenario.title;
   $("character-scenario-meta").textContent =
-    [scenario.genre, scenario.duration, scenario.players, scenario.playStyle === "open-world" ? "开放世界" : "内容剧本"]
+    [scenario.genre, scenario.duration, scenario.players, playStyleLabel(scenario.playStyle)]
       .filter(Boolean)
       .join(" · ");
   $("setup").scrollTop = 0;
+  updateModeControls();
   setTimeout(() => $("c-name").focus(), 0);
 }
 
@@ -420,7 +439,7 @@ function renderScenarios(selectId) {
       cover.classList.add("c-fallback");
       cover.appendChild(el("span", "c-mark", String(s.title || "?").slice(0, 1)));
     }
-    cover.appendChild(el("div", "c-badge", s.playStyle === "open-world" ? "开放世界" : "内容剧本"));
+    cover.appendChild(el("div", "c-badge", playStyleLabel(s.playStyle)));
     if (s.visibility === "private") cover.appendChild(el("div", "c-badge c-badge-private", "仅自己"));
     else if (s.visibility === "contacts") cover.appendChild(el("div", "c-badge c-badge-private", "联系人可见"));
     cover.appendChild(el("div", "c-author-badge", `作者 · ${s.author || "匿名作者"}`));
@@ -629,6 +648,23 @@ function renderAttrs() {
   updatePool();
 }
 
+function renderDndClassOptions() {
+  const select = $("c-dnd-class");
+  if (!select || !meta?.dndClasses) return;
+  const previous = select.value;
+  select.innerHTML = "";
+  for (const name of Object.keys(meta.dndClasses)) {
+    const opt = el("option", "", name);
+    opt.value = name;
+    select.appendChild(opt);
+  }
+  select.value = meta.dndClasses[previous] ? previous : "战士";
+  if (!select.dataset.bound) {
+    select.dataset.bound = "1";
+    select.addEventListener("change", updateDerived);
+  }
+}
+
 function totalPoints() {
   return Object.values(setupState.attrs).reduce((a, b) => a + b, 0);
 }
@@ -655,11 +691,24 @@ function updatePool() {
 }
 
 function updateDerived() {
-  const diff = meta.difficulty[setupState.difficulty] || { hpShift: 0, sanShift: 0, label: "" };
+  if (!meta) return;
+  const mode = effectiveMode();
   const a = setupState.attrs;
+  if (mode === "dnd") {
+    const className = $("c-dnd-class")?.value || "战士";
+    const cls = meta?.dndClasses?.[className] || { hpBase: 12, resourceLabel: "战意", resourceMax: 2, proficiencies: [] };
+    const diff = meta?.difficulty?.[setupState.difficulty] || { hpShift: 0, label: "" };
+    const hp = Math.max(6, cls.hpBase + ((a.con || 5) - 5) * 2 + (diff.hpShift || 0));
+    const prof = cls.proficiencies || [];
+    $("derived").textContent = `${diff.label || "标准"}难度下：${className}初始 HP ${hp}，${cls.resourceLabel} ${cls.resourceMax}，AC ${10 + Math.floor((a.dex || 5) / 2)}。职业熟练：${prof.join("、") || "无"}；属性修正＝属性－5。`;
+    return;
+  }
+  const diff = meta.difficulty[setupState.difficulty] || { hpShift: 0, sanShift: 0, label: "" };
   const hp = 18 + (a.con || 5) * 2 + diff.hpShift;
   const san = 18 + (a.int || 5) + (a.per || 5) + diff.sanShift;
-  $("derived").textContent = `${diff.label}难度下：初始生命 ${hp}，初始理智 ${san}。技能判定＝d20＋对应属性，对比如上难度。`;
+  const label = mode === "coc" ? "理智" : "精神";
+  const skill = mode === "coc" ? "技能判定＝d20＋对应技能值" : "结果按能力、环境与因果产生";
+  $("derived").textContent = `${diff.label}难度下：初始生命 ${hp}，初始${label} ${san}。${skill}。`;
 }
 
 /* ---------- 开局/继续 ---------- */
@@ -815,6 +864,7 @@ function initHomeMultiplayer(data) {
             ability: $("home-mp-ability").value,
             goal: $("home-mp-goal").value,
             attrs: roomAttrPayload(),
+            dnd: { className: "战士", ancestry: "人类", proficiencies: [] },
           },
         }),
       });
@@ -839,6 +889,7 @@ function applyMetaData(data, cached = false) {
   renderScenarios();
   renderDiffs();
   renderAttrs();
+  renderDndClassOptions();
   renderPresets();
   initHomeMultiplayer(data);
   fillSettings();
@@ -940,9 +991,22 @@ async function startGame() {
     appearance: $("c-appearance").value,
     personality: $("c-personality").value,
     background: $("c-background").value,
-    goal: effectiveMode() === "trpg" ? $("c-goal").value : "",
+    goal: effectiveMode() !== "free" ? $("c-goal").value : "",
     ability: effectiveMode() === "free" ? $("c-ability").value : "",
     attrs: setupState.attrs,
+    ...(effectiveMode() === "dnd"
+      ? {
+          dnd: {
+            className: $("c-dnd-class")?.value || "战士",
+            ancestry: $("c-dnd-ancestry")?.value || "人类",
+            proficiencies: String($("c-dnd-prof")?.value || "")
+              .split(/[,，、]/)
+              .map((item) => item.trim())
+              .filter(Boolean)
+              .slice(0, 2),
+          },
+        }
+      : {}),
   };
   if (!character.name.trim()) {
     $("err").textContent = "先给角色起个名字。";
@@ -984,7 +1048,7 @@ async function startGame() {
       text:
         session.mode === "free"
           ? `${session.scenario.title} · 自由探索开始`
-          : `${session.scenario.title} · ${meta.difficulty[session.difficulty].label}难度 · 游戏开始`,
+          : `${session.scenario.title} · ${session.mode === "dnd" ? "DND 队伍冒险" : "CoC 调查"} · ${meta.difficulty[session.difficulty].label}难度 · 游戏开始`,
     }, true);
     (data.segments || []).forEach(appendSegment);
     renderTurnView(-1, true);
@@ -1010,7 +1074,7 @@ function appendSegment(seg, silent) {
     row.appendChild(el("div", "gm-text", seg.text));
     if (Array.isArray(seg.suggestions) && seg.suggestions.length) {
       const card = el("div", "suggestions-card");
-      card.appendChild(el("div", "suggestions-title", session?.mode === "free" ? "探索方向" : "推荐行动"));
+      card.appendChild(el("div", "suggestions-title", session?.mode === "free" ? "探索方向" : session?.mode === "dnd" ? "战术选择" : "推荐行动"));
       seg.suggestions.forEach((text, index) => {
         const button = el("button", "suggestion-action");
         button.type = "button";
@@ -1239,6 +1303,33 @@ function statBar(sel, value, max) {
   $(sel + "-fill").style.width = `${Math.max(0, Math.min(100, (value / max) * 100))}%`;
 }
 
+function renderDndPanel(session) {
+  const dnd = session?.dnd || {};
+  const active = session?.mode === "dnd";
+  $("dnd-sect")?.classList.toggle("hidden", !active);
+  if (!active) return;
+  $("dnd-class-level").textContent = `${dnd.ancestry || "人类"} · ${dnd.className || "战士"} Lv.${dnd.level || 1}`;
+  $("dnd-ac").textContent = String(dnd.armorClass || 10);
+  const combat = dnd.combat || {};
+  $("dnd-combat-round").textContent = combat.active ? `第 ${combat.round || 1} 轮` : "未进入战斗";
+  $("dnd-combat-zone").textContent = combat.active ? combat.zone || "区域未定" : "非战斗";
+  $("dnd-combat-turn").textContent = combat.active ? combat.turn || "待定" : "-";
+  const conditions = dnd.conditions || [];
+  $("dnd-conditions").textContent = `状态：${conditions.length ? conditions.join("、") : "无"} · 灵感 ${dnd.inspiration ? "有" : "无"} · 力竭 ${dnd.exhaustion || 0} · 生命骰 ${dnd.hitDiceRemaining ?? 0}/${dnd.level || 1}`;
+  const box = $("dnd-initiative");
+  box.innerHTML = "";
+  for (const item of combat.initiative || []) {
+    const row = el("div", "rel-row");
+    const head = el("div", "rel-head");
+    head.appendChild(el("div", "rel-name", item.name));
+    head.appendChild(el("div", "rel-attitude", `先攻 ${item.init}`));
+    row.appendChild(head);
+    row.appendChild(el("div", "rel-note", [Number.isFinite(item.hp) ? `HP ${item.hp}` : "", Number.isFinite(item.ac) ? `AC ${item.ac}` : "", item.state || ""].filter(Boolean).join(" · ")));
+    box.appendChild(row);
+  }
+  if (!box.children.length) box.appendChild(el("div", "hint", "战斗开始后会显示先攻、敌我生命与位置。"));
+}
+
 function renderSession() {
   if (!session) return;
   applyScenarioVisual(session.scenario?.visual);
@@ -1246,8 +1337,10 @@ function renderSession() {
   $("pc-name").textContent = c.name;
   $("pc-sub").textContent = [c.gender, c.age ? `${c.age} 岁` : "", c.role].filter(Boolean).join(" · ");
   const freeMode = session.mode === "free";
+  const dndMode = session.mode === "dnd";
+  const dnd = session.dnd || {};
   if ($("hp-label")) $("hp-label").textContent = "生命";
-  if ($("san-label")) $("san-label").textContent = freeMode ? "精神" : "理智";
+  if ($("san-label")) $("san-label").textContent = freeMode ? "精神" : dndMode ? dnd.resourceLabel || "职业资源" : "理智";
   $("skill-sect")?.classList.toggle("hidden", freeMode);
   $("roll-sect")?.classList.toggle("hidden", freeMode);
   statBar("hp", session.status.hp, session.status.hpMax);
@@ -1255,7 +1348,7 @@ function renderSession() {
   $("money").textContent = String(session.status.money);
   $("turns").textContent = `${session.turns || 0} 回合`;
   const vitals = $("mobile-vitals");
-  if (vitals) vitals.textContent = `♥ ${session.status.hp}/${session.status.hpMax} · ◇ ${session.status.san}/${session.status.sanMax}`;
+  if (vitals) vitals.textContent = `♥ ${session.status.hp}/${session.status.hpMax}${dndMode ? ` · AC ${dnd.armorClass || 10}` : ""} · ◇ ${session.status.san}/${session.status.sanMax}`;
 
   const attrBox = $("attr-list");
   attrBox.innerHTML = "";
@@ -1268,8 +1361,28 @@ function renderSession() {
 
   const skillBox = $("skill-list");
   skillBox.innerHTML = "";
-  for (const s of meta.skills) {
-    skillBox.appendChild(el("span", "tag", `${s.name} ${c.attrs[s.attr]}`));
+  const skillDefs = dndMode ? meta.dndSkills || [] : meta.skills;
+  for (const s of skillDefs) {
+    if (dndMode) {
+      const proficient = (c.dnd?.proficiencies || []).includes(s.name);
+      const modifier = (Number(c.attrs?.[s.attr]) || 5) - 5 + (proficient ? 2 : 0);
+      skillBox.appendChild(el("span", "tag" + (proficient ? " on" : ""), `${s.name} ${modifier >= 0 ? "+" : ""}${modifier}${proficient ? " 熟练" : ""}`));
+    } else {
+      skillBox.appendChild(el("span", "tag", `${s.name} ${c.attrs[s.attr]}`));
+    }
+  }
+  const rollSelect = $("roll-skill");
+  if (rollSelect) {
+    const expected = dndMode ? "dnd" : "coc";
+    if (rollSelect.dataset.mode !== expected) {
+      rollSelect.dataset.mode = expected;
+      rollSelect.innerHTML = "";
+      for (const s of (dndMode ? meta.dndSkills || [] : meta.skills || [])) {
+        const opt = el("option", "", s.name);
+        opt.value = s.name;
+        rollSelect.appendChild(opt);
+      }
+    }
   }
   const ability = String(c.ability || "").trim();
   $("ability-sect")?.classList.toggle("hidden", session.mode !== "free" || !ability);
@@ -1352,7 +1465,7 @@ function renderSession() {
     evBox.appendChild(row);
   }
 
-  const worldStyle = session.mode === "free" ? "自由探索" : session.scenario?.playStyle === "open-world" ? "开放世界" : "";
+  const worldStyle = session.mode === "free" ? "开放世界" : session.mode === "dnd" ? "DND 队伍冒险" : "CoC 调查";
   $("tb-title").textContent = `${session.scenario.title} · ${c.name}${worldStyle ? " · " + worldStyle : ""}`;
   $("tb-clock").textContent = compactClock(session.clock);
   $("tb-clock").title = session.clock || "";
@@ -1360,6 +1473,7 @@ function renderSession() {
   if ($("turn-next")) $("turn-next").textContent = freeMode ? "下一段 ›" : "下回合 ›";
   renderResearchStatus();
   renderQuickActions();
+  renderDndPanel(session);
 
   if (session.ended) showEnding(session.ended);
 }
@@ -1877,15 +1991,16 @@ function showOpening() {
   ].map(([k, label]) => `<span class="op-attr">${label} ${c.attrs?.[k] ?? "-"}</span>`).join("");
   const opening = session.opening || (session.log || []).find((e) => e.type === "gm")?.text || "（还没有开场白）";
   const diff = meta?.difficulty?.[session.difficulty]?.label || "标准";
+  const modeLabel = session.mode === "free" ? "开放世界" : session.mode === "dnd" ? "DND 队伍冒险" : "CoC 调查";
   $("op-title").textContent = `${sc.title || "剧本"} · 开场`;
   $("op-body").innerHTML =
-    `<div class="op-meta">${escHtml(sc.genre || "")} · ${session.mode === "free" ? "自由探索" : diff + "难度 · 跑团规则"} · ${escHtml(compactClock(session.clock))}</div>` +
+    `<div class="op-meta">${escHtml(sc.genre || "")} · ${session.mode === "free" ? modeLabel : diff + "难度 · " + modeLabel} · ${escHtml(compactClock(session.clock))}</div>` +
     (sc.blurb ? `<div class="op-meta">${escHtml(sc.blurb)}</div>` : "") +
     `<div class="op-sec">你的角色</div>` +
     `<div>${escHtml(c.name || "无名旅人")}${c.role ? " · " + escHtml(c.role) : ""}</div>` +
     `<div class="op-attrs">${attrs}</div>` +
     (session.mode === "free" && c.ability ? `<div class="op-meta">能力：${escHtml(c.ability)}</div>` : "") +
-    `<div class="op-meta">随身：${(session.inventory || []).map(escHtml).join("、") || "空"}　生命 ${session.status?.hp}/${session.status?.hpMax}　${session.mode === "free" ? "精神" : "理智"} ${session.status?.san}/${session.status?.sanMax}</div>` +
+    `<div class="op-meta">随身：${(session.inventory || []).map(escHtml).join("、") || "空"}　生命 ${session.status?.hp}/${session.status?.hpMax}　${session.mode === "free" ? "精神" : session.mode === "dnd" ? (session.dnd?.resourceLabel || "职业资源") : "理智"} ${session.status?.san}/${session.status?.sanMax}${session.mode === "dnd" ? `　AC ${session.dnd?.armorClass || 10}` : ""}</div>` +
     `<div class="op-meta">位置：${escHtml(session.location || "未记录")}　等级 ${session.growth?.level || 1}（${session.growth?.xp || 0} XP）</div>` +
     `<div class="op-sec">开场</div>` +
     `<div class="op-story">${escHtml(opening)}</div>` +
@@ -4537,6 +4652,11 @@ function currentCharacterForm() {
     goal: $("c-goal").value,
     ability: $("c-ability").value,
     attrs: { ...setupState.attrs },
+    dnd: {
+      className: $("c-dnd-class")?.value || "战士",
+      ancestry: $("c-dnd-ancestry")?.value || "人类",
+      proficiencies: String($("c-dnd-prof")?.value || "").split(/[,，、]/).map((item) => item.trim()).filter(Boolean),
+    },
   };
 }
 
@@ -4551,6 +4671,9 @@ function fillCharacterForm(c) {
   $("c-background").value = c.background || "";
   $("c-goal").value = c.goal || "";
   $("c-ability").value = c.ability || "";
+  if ($("c-dnd-class")) $("c-dnd-class").value = c.dnd?.className || "战士";
+  if ($("c-dnd-ancestry")) $("c-dnd-ancestry").value = c.dnd?.ancestry || "人类";
+  if ($("c-dnd-prof")) $("c-dnd-prof").value = (c.dnd?.proficiencies || []).join("、");
   if (c.attrs) {
     for (const [k, v] of Object.entries(c.attrs)) {
       if (setupState.attrs[k] !== undefined) setupState.attrs[k] = Math.max(meta.attrMin, Math.min(meta.attrMax, Number(v) || 5));
@@ -5134,7 +5257,7 @@ function fillScenarioForm(s) {
   syncCoverStyleControls();
   renderCoverPreview();
   $("s-tone").value = s.tone || "";
-  $("s-play-style").value = s.playStyle === "open-world" ? "open-world" : "content";
+  $("s-play-style").value = ["open-world", "coc", "dnd", "content"].includes(s.playStyle) ? s.playStyle : "content";
   $("s-version").value = s.version || "1.0";
   $("s-tags").value = (s.tags || []).join(", ");
   $("s-visibility").value = s.visibility === "private" || s.visibility === "contacts" ? s.visibility : "public";
@@ -6232,7 +6355,7 @@ function renderScenarioDetail(d) {
   const facts = $("scd-facts");
   facts.innerHTML = "";
   const rows = [
-    ["玩法", d.playStyle === "open-world" ? "自由开放世界" : "内容型剧本"],
+    ["玩法", playStyleLabel(d.playStyle)],
     ["可见范围", d.visibility === "private" ? "仅作者可见" : d.visibility === "contacts" ? "指定联系人可见" : "公开"],
     ["版本", d.version ? "v" + d.version : ""],
     ["内容分级", d.rating],

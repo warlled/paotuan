@@ -73,14 +73,8 @@ const SOURCE_MAP = {
     ["官方资料", "https://arknights.global/"],
     ["百科背景", "https://en.wikipedia.org/wiki/Arknights"],
   ],
-  "lu-house": [
-    ["百科背景", "https://en.wikipedia.org/wiki/Jiangnan"],
-    ["百科建筑资料", "https://zh.wikipedia.org/wiki/%E6%B1%9F%E5%8D%97%E6%B0%B4%E4%B9%A1"],
-  ],
-  "fog-light": [
-    ["百科背景", "https://en.wikipedia.org/wiki/Lighthouse"],
-    ["百科地理资料", "https://en.wikipedia.org/wiki/Tide"],
-  ],
+  "ashen-crown-ironheath": [],
+  "nine-heavens-cloudsea": [],
 };
 
 const AD_PATTERNS = [

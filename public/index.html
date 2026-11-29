@@ -149,6 +149,10 @@
         <div><b>底部导航与全屏工作区更新</b><p>主页、联机页和私人空间现在始终显示底部导航。剧本创作、社区、官方公告与投诉反馈、个人页默认使用全屏布局，也可以在各页面右上角随时切换为缩放视图。</p></div>
       </article>
       <article class="official-notice">
+        <time>2026-11-29</time>
+        <div><b>DND 队伍冒险与双原创剧本上线</b><p>玩法现在正式分为开放世界、CoC 调查和 DND 队伍冒险。DND 模式支持职业熟练、AC、先攻、三档距离、动作经济、短休长休、法术/职业资源与战斗状态。新增原创西幻《灰烬王冠：铁杉关》和东方玄幻《九霄残卷：云海无门》；旧版《雨夜陆宅》《雾港灯塔》已撤下。</p></div>
+      </article>
+      <article class="official-notice">
         <time>2026-11-26</time>
         <div><b>剧本封面与背景可以自由裁剪了</b><p>创作者现在可以自己决定画面怎么摆：<b>填充方式</b>（填满裁剪 / 完整显示）、<b>横向焦点</b>、<b>纵向焦点</b>、<b>裁剪缩放</b>（100%–220%），编辑器里有实时预览，封面在剧本书架和详情页同步生效。剧本背景另外支持<b>背景缩放</b>（100%–200%）与焦点位置，仍然只在对局页作为正文背景显示。上传封面时 JPG / PNG / WEBP / GIF 都可以，背景图只接受静态图片。</p></div>
       </article>
@@ -690,7 +694,7 @@
             <h3>剧本与房间</h3>
             <div class="home-mp-fields">
               <label>剧本<select id="home-mp-scenario"><option value="">正在读取剧本…</option></select></label>
-              <label>玩法<select id="home-mp-mode"><option value="free" selected>自由叙事</option><option value="trpg">跑团规则</option></select></label>
+              <label>玩法<select id="home-mp-mode"><option value="free" selected>开放世界</option><option value="coc">CoC 调查</option><option value="dnd">DND 队伍冒险</option></select></label>
               <label>难度<select id="home-mp-difficulty"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">硬核</option></select></label>
               <label>房间类型<select id="home-mp-visibility"><option value="public">公开房</option><option value="password">密码房</option><option value="invite">私密邀请房</option></select></label>
               <label id="home-mp-password-wrap" class="hidden">房间密码<input id="home-mp-password" type="password" maxlength="64" placeholder="4–64 个字符"></label>
@@ -880,7 +884,7 @@
                     <label class="editor-field"><span>内容分级</span><input id="s-rating" maxlength="40" placeholder="例如：12+ 含暴力描写"></label>
                     <label class="editor-field"><span>叙事基调</span><input id="s-tone" maxlength="200" placeholder="例如：冷、克制、压抑"></label>
                     <label class="editor-field"><span>标签</span><input id="s-tags" placeholder="悬疑, 民国, 单人（逗号分隔）"></label>
-                    <label class="editor-field editor-span-2"><span>运行框架</span><select id="s-play-style"><option value="open-world">自由开放世界（玩家自行设定目标）</option><option value="content">内容型剧本（保留明确题材结构）</option></select></label>
+                    <label class="editor-field editor-span-2"><span>默认运行框架</span><select id="s-play-style"><option value="open-world">开放世界（玩家自行设定目标）</option><option value="coc">CoC 调查（未知、证据与理智代价）</option><option value="dnd">DND 队伍冒险（战术、资源与开放路线）</option><option value="content">内容型剧本（保留明确题材结构）</option></select></label>
                     <label class="editor-field"><span>可见范围</span><select id="s-visibility"><option value="public">公开：所有人都能看到</option><option value="contacts">指定联系人可见</option><option value="private">仅自己可见</option></select></label>
                     <label class="editor-field hidden" id="s-shared-wrap"><span>允许查看的玩家（随机玩家 ID，逗号分隔）</span><input id="s-shared" maxlength="800" placeholder="例如：4f2a9c1b, 7d3e5a60"></label>
                   </div>
@@ -1120,6 +1124,9 @@
         <div class="field"><label>称呼 / 性别</label><input id="c-gender" placeholder="例如：男 / 女 / 不必称呼"></div>
         <div class="field"><label>年龄</label><input id="c-age" placeholder="例如：28"></div>
         <div class="field"><label>身份职业</label><input id="c-role" placeholder="例如：报社记者"></div>
+        <div class="field hidden" id="c-dnd-class-field"><label>DND 职业</label><select id="c-dnd-class"></select></div>
+        <div class="field hidden" id="c-dnd-ancestry-field"><label>种族 / 出身</label><input id="c-dnd-ancestry" maxlength="24" placeholder="例如：山地矮人、半精灵、人类"></div>
+        <div class="field hidden" id="c-dnd-prof-field"><label>额外熟练技能</label><input id="c-dnd-prof" maxlength="120" placeholder="例如：洞悉、历史（逗号分隔，最多 2 项）"></div>
       </div>
       <div style="height:12px"></div>
       <div class="grid2">
@@ -1155,12 +1162,13 @@
         <span class="hint">玩法</span>
         <select id="mode-select">
           <option value="free" selected>自由探索</option>
-          <option value="trpg">跑团规则</option>
+          <option value="coc">CoC 调查</option>
+          <option value="dnd">DND 队伍冒险</option>
         </select>
         <span class="hint" id="mode-note">当前为自由探索，难度与目标/动机已隐藏。</span>
       </div>
       <div id="difficulty-options" style="margin-top:14px">
-        <div class="hint" style="margin-bottom:8px">跑团规则难度</div>
+        <div class="hint" style="margin-bottom:8px">桌面玩法难度</div>
         <div class="cards diff-cards" id="diffs" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))"></div>
       </div>
     </div>
@@ -1202,6 +1210,17 @@
     <div class="sect" data-side-tab="player">
       <h3>技能值</h3>
       <div class="tags" id="skill-list"></div>
+    </div>
+
+    <div class="sect hidden" id="dnd-sect" data-side-tab="player">
+      <h3>DND 战斗与资源</h3>
+      <div class="kv"><span>职业 / 等级</span><span id="dnd-class-level">-</span></div>
+      <div class="kv"><span>护甲等级 AC</span><span id="dnd-ac">-</span></div>
+      <div class="kv"><span>战斗轮</span><span id="dnd-combat-round">未进入战斗</span></div>
+      <div class="kv"><span>当前位置</span><span id="dnd-combat-zone">-</span></div>
+      <div class="kv"><span>当前行动</span><span id="dnd-combat-turn">-</span></div>
+      <div class="hint" id="dnd-conditions"></div>
+      <div class="rel-list" id="dnd-initiative"></div>
     </div>
 
     <div class="sect hidden" id="ability-sect" data-side-tab="player">
@@ -1446,8 +1465,8 @@
 </div>
 
 <script src="/bottom-nav.js?v=20261127-navpages1"></script>
-<script src="/i18n.js?v=20261128-room2"></script>
-<script src="/app.js?v=20261128-room2"></script>
+<script src="/i18n.js?v=20261129-dnd1"></script>
+<script src="/app.js?v=20261129-dnd1"></script>
 <script src="/vendor/pptxgen.bundle.js?v=3.12.0" async></script>
 </body>
 </html>

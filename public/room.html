@@ -155,7 +155,7 @@
         <div class="row" style="margin-top:0">
           <h2 style="margin-right:auto">公开房间列表</h2>
           <input id="list-search" placeholder="搜索房间码、剧本、类型" style="max-width:240px">
-          <select id="list-mode" style="max-width:140px"><option value="">全部玩法</option><option value="free">自由叙事</option><option value="trpg">跑团规则</option></select>
+          <select id="list-mode" style="max-width:160px"><option value="">全部玩法</option><option value="free">开放世界</option><option value="coc">CoC 调查</option><option value="dnd">DND 队伍冒险</option></select>
           <select id="list-status" style="max-width:140px"><option value="">全部状态</option><option value="lobby">招募中</option><option value="playing">进行中</option></select>
           <button class="ghost" id="list-refresh" type="button">刷新</button>
           <button class="primary" id="match-quick" type="button">快速匹配</button>
@@ -172,7 +172,7 @@
           <h2>剧本与房间设置</h2>
           <div class="form-grid">
             <label class="span2">剧本<select id="c-scenario"></select></label>
-            <label>玩法<select id="c-mode"><option value="free" selected>自由叙事</option><option value="trpg">跑团规则</option></select></label>
+            <label>玩法<select id="c-mode"><option value="free" selected>开放世界</option><option value="coc">CoC 调查</option><option value="dnd">DND 队伍冒险</option></select></label>
             <label id="c-difficulty-wrap">难度<select id="c-diff"><option value="easy">轻松</option><option value="normal" selected>标准</option><option value="hard">硬核</option></select></label>
             <label>房间类型<select id="c-visibility"><option value="public">公开房</option><option value="password">密码房</option><option value="invite">私密邀请房</option></select></label>
             <label id="c-password-wrap" class="hidden">房间密码<input id="c-password" type="password" maxlength="64" placeholder="4–64 个字符"></label>
@@ -190,6 +190,9 @@
           <div class="form-grid">
             <label>角色名<input id="c-name" maxlength="24" placeholder="例如：沈聿"></label>
             <label>身份 / 职业<input id="c-role" maxlength="40" placeholder="例如：报社记者"></label>
+            <label class="dnd-room-field hidden" id="c-dnd-class-wrap">DND 职业<select id="c-dnd-class"><option>战士</option><option>盗贼</option><option>法师</option><option>牧师</option><option>游侠</option><option>圣武士</option><option>德鲁伊</option><option>吟游诗人</option><option>术士</option><option>邪术师</option><option>武僧</option><option>野蛮人</option></select></label>
+            <label class="dnd-room-field hidden" id="c-dnd-ancestry-wrap">种族 / 出身<input id="c-dnd-ancestry" maxlength="24" value="人类"></label>
+            <label class="span2 dnd-room-field hidden" id="c-dnd-prof-wrap">熟练技能<input id="c-dnd-prof" maxlength="120" placeholder="例如：洞悉、历史（逗号分隔）"></label>
             <label class="span2">背景<input id="c-bio" maxlength="200" placeholder="来历、经历与当前牵挂"></label>
             <label class="span2">外貌<textarea id="c-appearance" rows="2" maxlength="240" placeholder="衣着、体态、容易记住的特征"></textarea></label>
             <label class="span2">性格<textarea id="c-personality" rows="2" maxlength="240" placeholder="平时怎样，压力下又会怎样"></textarea></label>
@@ -220,6 +223,9 @@
           <div class="form-grid">
             <label>角色名<input id="j-name" maxlength="24" placeholder="例如：阿棠"></label>
             <label>身份 / 职业<input id="j-role" maxlength="40" placeholder="例如：学徒"></label>
+            <label class="dnd-room-field hidden" id="j-dnd-class-wrap">DND 职业<select id="j-dnd-class"><option>战士</option><option>盗贼</option><option>法师</option><option>牧师</option><option>游侠</option><option>圣武士</option><option>德鲁伊</option><option>吟游诗人</option><option>术士</option><option>邪术师</option><option>武僧</option><option>野蛮人</option></select></label>
+            <label class="dnd-room-field hidden" id="j-dnd-ancestry-wrap">种族 / 出身<input id="j-dnd-ancestry" maxlength="24" value="人类"></label>
+            <label class="span2 dnd-room-field hidden" id="j-dnd-prof-wrap">熟练技能<input id="j-dnd-prof" maxlength="120" placeholder="例如：洞悉、历史（逗号分隔）"></label>
             <label class="span2">背景<input id="j-bio" maxlength="200" placeholder="让别人快速认识你的角色"></label>
             <label class="span2">外貌<textarea id="j-appearance" rows="2" maxlength="240"></textarea></label>
             <label class="span2">性格<textarea id="j-personality" rows="2" maxlength="240"></textarea></label>
@@ -312,6 +318,7 @@
         <section class="side-view" data-side-panel="state">
           <div class="meta">时间：<span id="r-clock"></span></div>
           <div class="meta">位置：<span id="r-location"></span></div>
+          <div class="meta hidden" id="r-dnd-state"></div>
           <div class="tabs" id="r-tabs">
             <button data-tab="events" class="on">事件</button>
             <button data-tab="plot">情节</button>
@@ -380,7 +387,7 @@
 </div>
 
 <script src="/bottom-nav.js?v=20261128-room2"></script>
-<script src="/i18n.js?v=20261128-room2"></script>
+<script src="/i18n.js?v=20261129-dnd1"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const ATTR_DEFS = [["str","力量"],["dex","敏捷"],["con","体质"],["int","智力"],["per","感知"],["cha","魅力"]];
@@ -471,7 +478,16 @@ function characterPayload(prefix) {
     ability: $(`${prefix}-ability`).value,
     goal: $(`${prefix}-goal`).value,
     attrs: roomAttrs(`${prefix}-attrs`),
+    dnd: {
+      className: $(`${prefix}-dnd-class`)?.value || "战士",
+      ancestry: $(`${prefix}-dnd-ancestry`)?.value || "人类",
+      proficiencies: String($(`${prefix}-dnd-prof`)?.value || "").split(/[,，、]/).map((item) => item.trim()).filter(Boolean),
+    },
   };
+}
+function setJoinDndVisibility(mode) {
+  document.querySelectorAll("#j-dnd-class-wrap, #j-dnd-ancestry-wrap, #j-dnd-prof-wrap")
+    .forEach((node) => node.classList.toggle("hidden", mode !== "dnd"));
 }
 function showLobbyView(name) {
   document.querySelectorAll("[data-lobby-view]").forEach((button) => button.classList.toggle("on", button.dataset.lobbyView === name));
@@ -504,7 +520,10 @@ function renderScenarioDetail() {
   $("scenario-detail").textContent = scenario
     ? `${scenario.genre || "原创"} · ${scenario.players || "2–6 人"} · ${scenario.blurb || "暂无简介"}`
     : "选择剧本后显示世界观简介和游玩标签。";
-  $("c-difficulty-wrap").classList.toggle("hidden", $("c-mode").value !== "trpg");
+  const freeMode = $("c-mode").value === "free";
+  const dndMode = $("c-mode").value === "dnd";
+  $("c-difficulty-wrap").classList.toggle("hidden", freeMode);
+  document.querySelectorAll("#c-dnd-class-wrap, #c-dnd-ancestry-wrap, #c-dnd-prof-wrap").forEach((node) => node.classList.toggle("hidden", !dndMode));
   const preset = $("c-opening-preset");
   preset.innerHTML = "";
   const auto = document.createElement("option");
@@ -548,7 +567,7 @@ function renderRoomList(rooms) {
     const state = item.status === "playing" ? "进行中" : `招募中 ${item.readyCount}/${item.playerCount} 已准备`;
     card.innerHTML = `
       <div class="room-card-head"><b>${esc(item.scenarioTitle)}</b><span class="badge ${item.status === "playing" ? "warn" : "ok"}">${esc(state)}</span></div>
-      <div class="meta">${esc(item.genre || "原创")} · ${item.mode === "free" ? "自由叙事" : "跑团规则"} · ${esc(item.difficulty)} · 房主 ${esc(item.hostName)}</div>
+      <div class="meta">${esc(item.genre || "原创")} · ${item.mode === "free" ? "开放世界" : item.mode === "dnd" ? "DND 队伍冒险" : "CoC 调查"} · ${esc(item.difficulty)} · 房主 ${esc(item.hostName)}</div>
       <div class="mini">
         <span class="tag">${esc(visibility)}</span>
         <span class="tag">${item.playerCount}/${item.maxPlayers} 人</span>
@@ -569,6 +588,7 @@ function renderRoomList(rooms) {
     join.addEventListener("click", () => {
       $("j-code").value = item.code;
       $("j-spectator").checked = item.status === "playing";
+      setJoinDndVisibility(item.mode);
       $("j-password-wrap").classList.toggle("hidden", !item.hasPassword);
       showLobbyView("join");
       $("j-code").focus();
@@ -582,6 +602,7 @@ function renderRoomList(rooms) {
       watch.addEventListener("click", () => {
         $("j-code").value = item.code;
         $("j-spectator").checked = true;
+        setJoinDndVisibility(item.mode);
         $("j-password-wrap").classList.toggle("hidden", !item.hasPassword);
         showLobbyView("join");
       });
@@ -601,6 +622,7 @@ async function quickMatch() {
   }
   $("j-code").value = target.code;
   $("j-spectator").checked = false;
+  setJoinDndVisibility(target.mode);
   $("j-password-wrap").classList.toggle("hidden", !target.hasPassword);
   showLobbyView("join");
   setStatus("j-err", target.hasPassword ? "已匹配到密码房，请向房主询问密码。" : "已匹配到房间，请确认角色资料后加入。");
@@ -779,9 +801,9 @@ function render() {
   $("r-scenario").textContent = room.scenario.title;
   $("r-visibility").textContent = room.visibility === "invite" ? "私密邀请房" : room.visibility === "password" ? "密码房" : "公开房";
   $("r-status").textContent = room.status === "lobby" ? "招募中" : room.isSpectator ? "旁观中" : "进行中";
-  $("r-turn").textContent = `${room.mode === "free" ? "探索" : "回合"} ${room.turn}`;
-  $("r-log-title").textContent = room.mode === "free" ? "世界剧情" : "剧情正文";
-  $("btn-advance").textContent = room.mode === "free" ? "推进世界" : "推进剧情";
+  $("r-turn").textContent = `${room.mode === "free" ? "探索" : room.mode === "dnd" ? "战斗/冒险回合" : "调查回合"} ${room.turn}`;
+  $("r-log-title").textContent = room.mode === "free" ? "世界剧情" : room.mode === "dnd" ? "战术与剧情" : "调查正文";
+  $("btn-advance").textContent = room.mode === "free" ? "推进世界" : room.mode === "dnd" ? "结算本回合" : "推进调查";
   $("btn-advance").classList.toggle("hidden", !room.isHost || room.status !== "playing");
   $("btn-start").classList.toggle("hidden", !room.isHost || room.status !== "lobby");
   $("btn-start").disabled = !room.canStart;
@@ -822,6 +844,9 @@ function renderPlayers() {
   for (const player of room.players) {
     const status = room.state.status[player.pid] || { hp:0, hpMax:10, san:0, sanMax:10 };
     const growth = room.state.growth[player.pid] || { level:1, xp:0 };
+    const dndProfile = player.character.dnd || {};
+    const secondLabel = room.mode === "dnd" ? dndProfile.resourceLabel || "职业资源" : "SAN";
+    const conditions = (room.state.conditions?.[player.pid] || []).join("、");
     const muted = Number(player.mutedUntil) < 0 ? "永久禁言" : Number(player.mutedUntil) > Date.now() ? "禁言中" : "";
     const node = document.createElement("article");
     node.className = `player${player.online ? "" : " offline"}`;
@@ -832,7 +857,7 @@ function renderPlayers() {
         ${player.isHost ? '<span class="badge warn">房主</span>' : ""}
         <span class="badge ${player.online ? "ok" : "bad"}" data-presence-pid="${esc(player.pid)}">${player.online ? "在线" : "离线"}</span>
       </div>
-      <div class="meta">${esc(player.character.role || "旅人")} · 玩家 ${esc(player.name)} · ${esc(sinceText(player.lastSeenAt))}</div>
+      <div class="meta">${esc(player.character.role || "旅人")}${room.mode === "dnd" ? ` · ${esc(dndProfile.ancestry || "人类")} ${esc(dndProfile.className || "战士")} · AC ${Number(dndProfile.armorClass) || 10}` : ""} · 玩家 ${esc(player.name)} · ${esc(sinceText(player.lastSeenAt))}</div>
       ${player.character.bio ? `<div class="meta">${esc(player.character.bio)}</div>` : ""}
       <div class="mini">
         <span class="tag ${player.ready ? "ok" : ""}">${room.status === "lobby" ? (player.ready ? "已准备" : "未准备") : (player.actionSubmitted ? "已行动" : "待行动")}</span>
@@ -840,7 +865,7 @@ function renderPlayers() {
         ${player.voice?.connected ? `<span class="tag ${player.voice.micOn ? "ok" : ""}">${player.voice.micOn ? "语音开麦" : "语音静音"}</span>` : ""}
       </div>
       <div class="bars">${participantBar(status.hp, status.hpMax, "hp")}${participantBar(status.san, status.sanMax, "san")}</div>
-      <div class="meta">HP ${status.hp}/${status.hpMax} · SAN ${status.san}/${status.sanMax} · Lv.${growth.level || 1}</div>`;
+      <div class="meta">HP ${status.hp}/${status.hpMax} · ${esc(secondLabel)} ${status.san}/${status.sanMax} · Lv.${growth.level || 1}${room.mode === "dnd" ? ` · 状态：${esc(conditions || "无")}` : ""}</div>`;
     if (room.isHost && !player.isHost) {
       const tools = document.createElement("div");
       tools.className = "player-tools";
@@ -941,6 +966,21 @@ function renderChat() {
 function renderWorld() {
   $("r-clock").textContent = room.state.clock || "未记录";
   $("r-location").textContent = room.state.location || "未记录";
+  const dndState = $("r-dnd-state");
+  if (room.mode === "dnd") {
+    const combat = room.state.dndCombat || {};
+    const conditions = Object.entries(room.state.conditions || {})
+      .filter(([, list]) => Array.isArray(list) && list.length)
+      .map(([pid, list]) => {
+        const player = room.players.find((item) => item.pid === pid);
+        return `${player?.character?.name || pid}：${list.join("、")}`;
+      })
+      .join("；");
+    dndState.classList.remove("hidden");
+    dndState.textContent = `${combat.active ? `第 ${combat.round || 1} 轮 · ${combat.zone || "区域未定"} · ${combat.turn || "当前行动未定"}` : "未进入战斗"}${conditions ? ` · ${conditions}` : ""}`;
+  } else {
+    dndState.classList.add("hidden");
+  }
   renderTab();
   const list = (items, empty) => items?.length ? items.map((item) => `<div class="player">${esc(item)}</div>`).join("") : `<div class="hint">${empty}</div>`;
   $("r-objectives").innerHTML = list(room.state.objectives || [], "暂无公开目标");
@@ -1116,7 +1156,7 @@ function showOpening() {
     ? room.openingRounds
     : [{ title:"开场", text:opening, choices:[] }];
   $("opening-body").innerHTML =
-    `<div class="meta">${esc(room.scenario.genre || "")} · ${room.mode === "free" ? "自由叙事" : "跑团规则"} · ${esc(room.difficulty)}</div>` +
+    `<div class="meta">${esc(room.scenario.genre || "")} · ${room.mode === "free" ? "开放世界" : room.mode === "dnd" ? "DND 队伍冒险" : "CoC 调查"} · ${esc(room.difficulty)}</div>` +
     openingRounds.map((round) => (
       `<section class="opening-round"><h3>${esc(round.title)}</h3><p class="story-copy">${esc(round.text)}</p>` +
       (round.choices?.length ? `<div class="suggestions">${round.choices.map((choice, index) => `<button type="button" data-opening-choice="${index}" data-opening-text="${esc(choice)}"><b>${index + 1}</b><span>${esc(choice)}</span></button>`).join("")}</div>` : "") +

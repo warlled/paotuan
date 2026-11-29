@@ -99,6 +99,49 @@ const SKILLS = [
   { name: "意志", attr: "con", desc: "抵抗恐惧、精神压迫" },
 ];
 
+const DND_SKILLS = [
+  { name: "运动", attr: "str", desc: "攀爬、跳跃、推拉与力量对抗" },
+  { name: "体操", attr: "dex", desc: "平衡、翻滚、脱身与精细动作" },
+  { name: "巧手", attr: "dex", desc: "开锁、藏物、扒窃与机关操作" },
+  { name: "隐匿", attr: "dex", desc: "潜行、躲藏与避开注意" },
+  { name: "奥秘", attr: "int", desc: "魔法、符文、异怪与位面知识" },
+  { name: "历史", attr: "int", desc: "王国、战争、遗迹与家系" },
+  { name: "调查", attr: "int", desc: "从痕迹与记录中重组事实" },
+  { name: "自然", attr: "int", desc: "地形、天气、植物与野兽" },
+  { name: "宗教", attr: "int", desc: "神祇、仪式、圣物与不死生物" },
+  { name: "驯兽", attr: "per", desc: "安抚、训练与理解动物" },
+  { name: "洞悉", attr: "per", desc: "判断动机、情绪与谎言" },
+  { name: "医药", attr: "per", desc: "急救、诊断、稳定伤势" },
+  { name: "察觉", attr: "per", desc: "观察、聆听与发现伏击" },
+  { name: "生存", attr: "per", desc: "追踪、觅食、辨向与野外扎营" },
+  { name: "欺瞒", attr: "cha", desc: "伪装、误导与隐瞒意图" },
+  { name: "威吓", attr: "cha", desc: "施压、震慑与逼退敌人" },
+  { name: "表演", attr: "cha", desc: "音乐、演说、戏剧与吸引注意" },
+  { name: "说服", attr: "cha", desc: "谈判、斡旋、鼓舞与建立信任" },
+];
+
+const DND_CLASSES = {
+  "战士": { hpBase: 12, resourceLabel: "战意", resourceMax: 2, proficiencies: ["运动", "威吓", "察觉", "生存"], equipment: ["长剑", "盾牌", "链甲", "冒险者行囊"] },
+  "盗贼": { hpBase: 10, resourceLabel: "机敏", resourceMax: 2, proficiencies: ["巧手", "隐匿", "察觉", "欺瞒"], equipment: ["短剑", "短弓", "皮甲", "盗贼工具"] },
+  "法师": { hpBase: 8, resourceLabel: "法术位", resourceMax: 2, proficiencies: ["奥秘", "历史", "调查", "洞悉"], equipment: ["法杖", "法术书", "施法材料包", "学者行囊"] },
+  "牧师": { hpBase: 10, resourceLabel: "神术位", resourceMax: 2, proficiencies: ["宗教", "医药", "洞悉", "说服"], equipment: ["钉头锤", "鳞甲", "圣徽", "祭司行囊"] },
+  "游侠": { hpBase: 12, resourceLabel: "狩猎专注", resourceMax: 2, proficiencies: ["自然", "生存", "察觉", "隐匿"], equipment: ["长弓", "短剑", "皮甲", "野外行囊"] },
+  "圣武士": { hpBase: 12, resourceLabel: "圣能", resourceMax: 1, proficiencies: ["运动", "宗教", "说服", "洞悉"], equipment: ["长剑", "盾牌", "链甲", "圣徽"] },
+  "德鲁伊": { hpBase: 10, resourceLabel: "自然之力", resourceMax: 2, proficiencies: ["自然", "生存", "医药", "察觉"], equipment: ["木杖", "皮甲", "草药包", "德鲁伊法器"] },
+  "吟游诗人": { hpBase: 10, resourceLabel: "灵感", resourceMax: 3, proficiencies: ["表演", "说服", "欺瞒", "调查"], equipment: ["短剑", "鲁特琴", "皮甲", "表演者行囊"] },
+  "术士": { hpBase: 8, resourceLabel: "术法点", resourceMax: 2, proficiencies: ["奥秘", "洞悉", "威吓", "说服"], equipment: ["轻弩", "法杖", "施法材料包", "旅行行囊"] },
+  "邪术师": { hpBase: 10, resourceLabel: "契约法力", resourceMax: 1, proficiencies: ["奥秘", "欺瞒", "调查", "威吓"], equipment: ["轻弩", "皮甲", "契约法器", "学者行囊"] },
+  "武僧": { hpBase: 10, resourceLabel: "气", resourceMax: 2, proficiencies: ["体操", "洞悉", "隐匿", "宗教"], equipment: ["短棍", "飞镖", "布衣", "修行行囊"] },
+  "野蛮人": { hpBase: 14, resourceLabel: "狂暴", resourceMax: 2, proficiencies: ["运动", "威吓", "自然", "生存"], equipment: ["巨斧", "手斧", "皮甲", "荒野行囊"] },
+};
+
+const PLAY_STYLES = ["open-world", "coc", "dnd", "content"];
+const MODE_LABELS = {
+  free: "开放世界",
+  coc: "CoC 调查",
+  dnd: "DND 队伍冒险",
+};
+
 const DIFFICULTY = {
   easy: { label: "轻松", dcShift: -3, hpShift: 6, sanShift: 6, hint: "判定更容易，容错高" },
   normal: { label: "标准", dcShift: 0, hpShift: 0, sanShift: 0, hint: "常规难度" },
@@ -391,7 +434,7 @@ function listScenarios(extraDir, viewer) {
             .join(" ")
             .toLowerCase(),
           players: data.players || "单人",
-          playStyle: data.playStyle === "open-world" ? "open-world" : "content",
+          playStyle: PLAY_STYLES.includes(data.playStyle) ? data.playStyle : "content",
           startAt: formatDateTime(data.startAt),
           custom: Boolean(data.custom),
           guestOwned: publicGuest,
@@ -405,6 +448,10 @@ function listScenarios(extraDir, viewer) {
               text: clip(action.text, 300),
             }))
             .filter((action) => action.label && action.text),
+          openings: (Array.isArray(data.openingOptions) ? data.openingOptions : [])
+            .slice(0, 12)
+            .map((option) => clip(typeof option === "string" ? option : option?.text, 300))
+            .filter(Boolean),
       });
     } catch {}
   }
@@ -630,7 +677,7 @@ function saveCustomScenario(input, existingId, targetDir) {
       input.visibility === "contacts"
         ? cleanList(input.sharedWith, 40, 30).filter((value) => /^[a-f0-9]{8,32}$/i.test(value))
         : [],
-    playStyle: input.playStyle === "open-world" ? "open-world" : "content",
+    playStyle: PLAY_STYLES.includes(input.playStyle) ? input.playStyle : "content",
     continuity: cleanList(input.continuity, 1200, 8),
     version: clip(input.version, 20) || "1.0",
     versionNote: clip(input.versionNote, 500),
@@ -643,6 +690,18 @@ function saveCustomScenario(input, existingId, targetDir) {
       randomMode: input.rules?.randomMode !== false,
       fixedOpeningDesc: clip(input.rules?.fixedOpeningDesc || input.fixedOpeningDesc, CLI.hook),
     },
+    ...(input.dnd && typeof input.dnd === "object"
+      ? {
+          dnd: {
+            recommendedLevel: clip(input.dnd.recommendedLevel, 40),
+            partySize: clip(input.dnd.partySize, 60),
+            coreLoop: clip(input.dnd.coreLoop, 500),
+            restRules: clip(input.dnd.restRules, 700),
+            threats: cleanList(input.dnd.threats, 300, 12),
+            classHooks: cleanList(input.dnd.classHooks, 300, 20),
+          },
+        }
+      : {}),
     entities: (Array.isArray(input.entities) ? input.entities : [])
       .map((e) => ({
         group: clip(e.group, CLI.entityGroup) || "默认分组",
@@ -829,14 +888,42 @@ function d(sides) {
 function skillValue(character, skillName) {
   const skill = SKILLS.find((s) => s.name === skillName);
   const attrKey = skill ? skill.attr : "per";
-  return character.attrs?.[attrKey] ?? 5;
+  return Number(character.attrs?.[attrKey]) || 5;
 }
 
-function rollCheck(character, skillName, dc, difficulty) {
+function abilityModifier(score) {
+  return Math.max(-5, Math.min(10, Number(score) - 5 || 0));
+}
+
+function dndProficiencyBonus(character) {
+  const explicit = Number(character?.dnd?.proficiencyBonus);
+  if (Number.isFinite(explicit) && explicit >= 2) return Math.min(9, explicit);
+  const level = Math.max(1, Number(character?.dnd?.level) || 1);
+  return 2 + Math.floor((level - 1) / 4);
+}
+
+function dndLevelForXp(xp) {
+  const value = Math.max(0, Number(xp) || 0);
+  const thresholds = [0, 300, 900, 2700, 6500, 14000, 23000, 34000, 48000, 64000, 85000, 100000, 120000, 140000, 165000, 195000, 225000, 265000, 305000, 355000];
+  let level = 1;
+  for (let index = 1; index < thresholds.length; index += 1) {
+    if (value >= thresholds[index]) level = index + 1;
+  }
+  return level;
+}
+
+function dndSkillValue(character, skillName) {
+  const skill = DND_SKILLS.find((item) => item.name === skillName) || DND_SKILLS[0];
+  const modifier = abilityModifier(character.attrs?.[skill.attr]);
+  const proficient = (character?.dnd?.proficiencies || []).includes(skill.name);
+  return modifier + (proficient ? dndProficiencyBonus(character) : 0);
+}
+
+function rollCheck(character, skillName, dc, difficulty, mode = "coc") {
   const shift = (DIFFICULTY[difficulty] || DIFFICULTY.normal).dcShift;
   const finalDc = Math.max(5, Math.min(30, Number(dc || 15) + shift));
   const roll = d(20);
-  const skill = skillValue(character, skillName);
+  const skill = mode === "dnd" ? dndSkillValue(character, skillName) : skillValue(character, skillName);
   const total = roll + skill;
   let grade;
   if (roll === 20) grade = "大成功";
@@ -845,6 +932,50 @@ function rollCheck(character, skillName, dc, difficulty) {
   else if (total >= finalDc) grade = "成功";
   else grade = "失败";
   return { skill: skillName, roll, skillBonus: skill, total, dc: finalDc, grade, ok: total >= finalDc && roll !== 1 };
+}
+
+function normalizeDndCharacter(input, mode) {
+  const source = input && typeof input === "object" ? input : {};
+  const className = DND_CLASSES[source.className] ? source.className : "战士";
+  const cls = DND_CLASSES[className];
+  const requested = Array.isArray(source.proficiencies)
+    ? source.proficiencies
+    : String(source.proficiencies || "").split(/[,，、]/);
+  const proficiencies = [...new Set([
+    ...cls.proficiencies,
+    ...requested.filter((name) => DND_SKILLS.some((skill) => skill.name === name)),
+  ])].slice(0, 8);
+  return {
+    className,
+    ancestry: clip(source.ancestry || "人类", 24),
+    proficiencies,
+    level: Math.max(1, Math.min(20, Math.floor(Number(source.level) || 1))),
+    proficiencyBonus: 2,
+    resourceLabel: clip(source.resourceLabel || cls.resourceLabel, 16),
+    resourceMax: Math.max(1, Math.min(20, Math.floor(Number(source.resourceMax) || cls.resourceMax))),
+    armorClass: Math.max(8, Math.min(30, Math.floor(Number(source.armorClass) || 10 + Math.floor((Number(source.attrs?.dex) || 5) / 2)))),
+    speed: Math.max(10, Math.min(60, Math.floor(Number(source.speed) || 30))),
+    hitDice: clip(source.hitDice || `1d${cls.hpBase}`, 12),
+    hitDiceRemaining: Math.max(0, Math.min(20, Math.floor(Number(source.hitDiceRemaining ?? 1)))),
+    conditions: [],
+    inspiration: false,
+    exhaustion: 0,
+    deathSaves: { successes: 0, failures: 0 },
+    combat: { active: false, round: 0, zone: "", turn: "", initiative: [] },
+    active: mode === "dnd",
+  };
+}
+
+function normalizedDndProfile(character, attrs, mode) {
+  if (mode !== "dnd") return null;
+  return normalizeDndCharacter(
+    {
+      ...character,
+      ...(character?.dnd || {}),
+      attrs,
+    },
+    "dnd"
+  );
 }
 
 /* ---------- 时间与动态历史 ---------- */
@@ -1375,6 +1506,30 @@ function characterSheet(session) {
       `随身物品：${session.inventory.length ? session.inventory.join("、") : "无"}`,
     ].join("\n");
   }
+  if (session.mode === "dnd") {
+    const dnd = session.dnd || normalizeDndCharacter(c, "dnd");
+    const proficient = dnd.proficiencies
+      .map((name) => `${name} ${dndSkillValue(c, name) >= 0 ? "+" : ""}${dndSkillValue(c, name)}`)
+      .join("　");
+    const combat = dnd.combat || {};
+    return [
+      `姓名：${c.name}　称呼：${c.gender || "未定"}　年龄：${c.age || "未定"}`,
+      `种族：${dnd.ancestry}　职业：${dnd.className}　等级：${dnd.level}`,
+      `身份：${c.role || "未定"}`,
+      `外貌：${c.appearance || "未描述"}`,
+      `性格：${c.personality || "未描述"}`,
+      `背景：${c.background || "未描述"}`,
+      `目标：${c.goal || "未描述"}`,
+      `属性：${attrs}`,
+      `熟练加值：+${dndProficiencyBonus(c)}　熟练技能：${proficient || "无"}`,
+      `状态：HP ${session.status.hp}/${session.status.hpMax}　AC ${dnd.armorClass}　${dnd.resourceLabel} ${session.status.san}/${session.status.sanMax}　速度 ${dnd.speed} 尺`,
+      `生命骰：${dnd.hitDice}（剩余 ${dnd.hitDiceRemaining}）　灵感：${dnd.inspiration ? "有" : "无"}　力竭：${dnd.exhaustion}`,
+      `条件：${dnd.conditions?.length ? dnd.conditions.join("、") : "无"}`,
+      `战斗：${combat.active ? `第 ${combat.round || 1} 轮 · ${combat.zone || "位置未定"} · 当前行动 ${combat.turn || "未定"}` : "未进入战斗"}`,
+      `背包：${session.inventory.length ? session.inventory.join("、") : "空"}`,
+      `已知线索：${session.clues.length ? session.clues.join("、") : "无"}`,
+    ].join("\n");
+  }
   return [
     `姓名：${c.name}　称呼：${c.gender || "未定"}　年龄：${c.age || "未定"}`,
     `身份：${c.role || "未定"}`,
@@ -1578,13 +1733,28 @@ function scenarioBrief(scenario) {
   const clueHeading =
     scenario.playStyle === "open-world"
       ? "可发现信息与互动机会（不是必查谜案，也不能被GM一次性全部说出）"
-      : "线索池（GM 内部参考，只能通过场景与对话逐步放出）";
+      : scenario.playStyle === "dnd"
+        ? "任务线索与可调查情报（不得自动全部公开）"
+        : "线索池（GM 内部参考，只能通过场景与对话逐步放出）";
+  const dnd = scenario.dnd && typeof scenario.dnd === "object" ? scenario.dnd : {};
+  const dndBlock = [
+    dnd.recommendedLevel ? `建议等级：${dnd.recommendedLevel}` : "",
+    dnd.partySize ? `建议队伍：${dnd.partySize}` : "",
+    dnd.coreLoop ? `核心冒险循环：${dnd.coreLoop}` : "",
+    dnd.restRules ? `休息与资源：${dnd.restRules}` : "",
+    Array.isArray(dnd.threats) && dnd.threats.length ? `威胁与区域：\n${dnd.threats.map((item) => `- ${item}`).join("\n")}` : "",
+    Array.isArray(dnd.classHooks) && dnd.classHooks.length ? `职业挂钩：\n${dnd.classHooks.map((item) => `- ${item}`).join("\n")}` : "",
+  ].filter(Boolean).join("\n");
   return [
     `【剧本】${scenario.title}（${scenario.genre}）`,
     `运行框架：${
       scenario.playStyle === "open-world"
         ? "自由开放世界沙盒。没有唯一主线、强制任务或预设结局；玩家自行设定目标与行动方向。"
-        : "按剧本自身题材与规则运行。"
+        : scenario.playStyle === "dnd"
+          ? "DND 队伍冒险：开放路线、战术战斗、资源消耗、人物关系和可改变的地区局势并重。"
+          : scenario.playStyle === "coc"
+            ? "CoC 调查：未知威胁、有限信息、理智代价与多种收束。"
+            : "按剧本自身题材与规则运行。"
     }`,
     `版本：v${scenario.version || "1.0"}${scenario.versionNote ? " · " + scenario.versionNote : ""}`,
     `标签：${(scenario.tags || []).join("、") || "无"}`,
@@ -1602,6 +1772,7 @@ function scenarioBrief(scenario) {
     }：${scenario.truth || ""}`,
     `结局方向：\n${endings}`,
     `实体名录：\n${entities || "无"}`,
+    dndBlock ? `DND 冒险资料：\n${dndBlock}` : "",
     `玩家持续状态：\n${statuses || "无"}`,
     "时间与事件：没有预设时间表、循环事件或剧情点。时间随玩家行动推进，重要历史由本局实际发生的事件建立。",
     `词条库：\n${lexicon || "无"}`,
@@ -1661,6 +1832,39 @@ function rulesBlock(settings, language) {
   }
   return lines.join("\n");
 }
+
+function dndRulesBlock(settings, language) {
+  const s = settings || getSettings();
+  return [
+    languageInstruction(language),
+    "",
+    "【DND 队伍冒险规则】",
+    "你是一名重视战术信息、选择自由和世界因果的桌面奇幻 GM。玩家决定角色行动，引擎决定骰子结果；你不能替玩家掷骰、改骰或提前宣布结果。",
+    "1) 属性修正＝属性值－5。技能、豁免与攻击使用 d20＋属性修正；角色熟练的技能再加当前熟练加值。默认所有判定 DC 为 10 简单、13 普通、15 困难、18 极难、20—25 英雄级。",
+    "2) 一次最多提出 3 个判定。需要判定时先停在结果揭晓前并输出 <checks>；不得在正文中写成功或失败：",
+    '<checks>[{"who":"角色名","skill":"运动","why":"翻越坍塌城墙","dc":15}]</checks>',
+    `DND 技能只能选：${DND_SKILLS.map((skill) => skill.name).join("、")}。`,
+    "3) 战斗必须维护明确顺序和空间。区域只使用“近身—近距—远距”三档：近身可近战，近距可移动后近战或远程，远距需要一轮以上移动或远程武器。记录掩体、视线、高低差、危险地形与撤离路线。",
+    "4) 战斗轮每名角色拥有移动、1 个动作、1 个附赠动作、1 个反应。常见动作包括攻击、施法、疾走、撤离、躲藏、协助、预备、搜索、使用物品和稳定伤员。不能每回合免费获得所有动作。",
+    "5) 伤害与治疗必须依据武器、法术、抗性、状态和资源产生。AC 表示攻击是否命中；HP 降到 0 时进入濒死，不得直接描写成无代价复活。大型敌人和首领必须在状态中明确当前 HP 或受伤阶段、AC、位置与状态。",
+    "6) 角色短休可花费生命骰恢复生命并整理装备；长休恢复生命、生命骰与职业资源，但可能推进世界时间或让敌方计划继续。休息不是无条件清空危险。",
+    "7) 条件、专注、中毒、恐惧、倒地、束缚、隐形、遮蔽和 exhaustion 必须持续记录。状态结束必须有施法结束、豁免、时间结束或情境变化作为原因。",
+    "8) 支持探索、社交、潜行、旅行、露营、交易、阵营任务、据点建设和开放路线；不要强迫线性关卡。世界中的势力和敌人按自己的计划行动。",
+    "9) 每回合结尾必须输出 <state>。DND 专用字段：",
+    '<state>{"advance_minutes":10,"hp":-4,"resource":-1,"armor_class":15,"speed":30,"conditions_add":["倒地"],"conditions_remove":[],"inspiration":true,"rest":"short","combat":{"active":true,"round":2,"zone":"近身","turn":"玩家","initiative":[{"name":"玩家","init":18,"hp":8,"ac":15},{"name":"灰鬃狼","init":13,"hp":5,"ac":13}]},"history_add":[{"title":"真正发生的重要变化","note":"因果与后果","importance":"normal"}]}</state>',
+    "10) 只有玩家真正进行休息时才写 rest；只有战斗开始、轮次变化或结束时才写 combat；未变化字段省略。怪物生命与状态只能来自本回合已发生的结果。",
+    "11) 线索、任务、目标和关系仍只在玩家明确调查、接受、承诺或达成时登记。推荐行动给出 2—4 个战术上可行且彼此不同的选择。",
+    `12) 篇幅：${NARRATIVE_LENGTH[s.narrativeLength] || NARRATIVE_LENGTH["标准"]}。战斗描写要清楚可追踪，不要只写华丽的招式名称。`,
+  ].join("\n");
+}
+
+const DND_FORMAT_REMINDER = [
+  "【DND 输出格式】",
+  "1. 正文清楚呈现当前区域、敌我位置、可交互环境与已经发生的战术变化。",
+  "2. 正文后写“推荐行动：”，给出 2—4 条具体行动，分别体现移动、攻击、施法、社交、撤离或环境利用等不同路线。",
+  "3. 需要判定时输出 <checks>，技能必须属于 DND 技能列表，不得自行写结果。",
+  "4. 最后输出 <state>，记录 HP、职业资源、条件、休息或战斗轮变化；没有变化也要保留空状态块。",
+].join("\n");
 
 function promptLevel(value, labels) {
   const n = Math.max(0, Math.min(100, Number(value) || 0));
@@ -1841,12 +2045,33 @@ function modeBlock(session) {
       "6) 不要输出 <checks> 标签，也不要使用规则术语解释过程。",
     ].join("\n");
   }
-  return "【本局模式：跑团规则】按判定规则与难度进行。";
+  if (session && session.mode === "dnd") {
+    return [
+      "【本局模式：DND 队伍冒险】",
+      "1) 使用 d20＋属性修正＋熟练加值，并以 DC 判定。",
+      "2) 战斗按先攻顺序、三档距离、动作/附赠动作/反应与移动运行，记录 AC、HP、掩体、条件和资源。",
+      "3) 短休、长休、生命骰、职业资源和世界时间是真实成本；休息会改变局势。",
+      "4) 开放路线与选择自由仍然有效，玩家可以谈判、潜行、绕路、建设、撤离或改变阵营。",
+    ].join("\n");
+  }
+  return [
+    "【本局模式：CoC 调查】",
+    "1) 使用 d20＋对应技能值进行检定，核心压力来自未知、时间、证据与代价。",
+    "2) 理智损失必须有触发来源；线索通过可观察细节逐步揭示。",
+    "3) 不强迫玩家进入固定案件流程；调查方向、是否介入和最终选择由玩家决定。",
+    "4) 不能把超自然现象写成无规则幻觉或梦结局。",
+  ].join("\n");
 }
 
 function resolveMode(mode, scenario) {
-  if (mode === "free" || mode === "trpg") return mode;
-  return "free";
+  const value = String(mode || "");
+  if (value === "free" || value === "open-world") return "free";
+  if (value === "dnd") return "dnd";
+  if (value === "coc" || value === "trpg" || value === "content") return "coc";
+  if (scenario?.playStyle === "dnd") return "dnd";
+  if (scenario?.playStyle === "coc") return "coc";
+  if (scenario?.playStyle === "open-world") return "free";
+  return "coc";
 }
 
 function worldBlock(session) {
@@ -1860,8 +2085,13 @@ function worldBlock(session) {
 
 function buildPrompt(session, scenario, playerAction, settings) {
   const free = session.mode === "free";
+  const dnd = session.mode === "dnd";
   return [
-    free ? freeRulesBlock(settings, session.language) : rulesBlock(settings, session.language),
+    free
+      ? freeRulesBlock(settings, session.language)
+      : dnd
+        ? dndRulesBlock(settings, session.language)
+        : rulesBlock(settings, session.language),
     free ? "" : contentBoundaryBlock(),
     promptProfileBlock(session, scenario),
     playerProtocolBlock(session),
@@ -1883,11 +2113,13 @@ function buildPrompt(session, scenario, playerAction, settings) {
     "",
     `【玩家这一回合的行动】${playerAction}`,
     "",
-    free ? FREE_FORMAT_REMINDER : FORMAT_REMINDER,
+    free ? FREE_FORMAT_REMINDER : dnd ? DND_FORMAT_REMINDER : FORMAT_REMINDER,
     "",
     free
       ? "现在按自由探索格式推进世界，不要使用跑团、调查案件或桌面规则的口吻。"
-      : "现在按上面的格式给出这一回合的叙述。",
+      : dnd
+        ? "现在按 DND 格式推进：优先交代位置、敌我、资源与可执行战术，不得替玩家决定行动。"
+        : "现在按上面的格式给出这一回合的叙述。",
   ].filter((part) => part !== "").join("\n");
 }
 
@@ -1899,7 +2131,9 @@ function buildContinuePrompt(session, scenario, playerAction, opening, rolls, ev
     ? events.map((e) => `${e.title}：${e.note || ""}`).join("\n")
     : "（无）";
   return [
-    rulesBlock(settings, session.language),
+    session.mode === "dnd"
+      ? dndRulesBlock(settings, session.language)
+      : rulesBlock(settings, session.language),
     contentBoundaryBlock(),
     promptProfileBlock(session, scenario),
     playerProtocolBlock(session),
@@ -1933,7 +2167,7 @@ function buildContinuePrompt(session, scenario, playerAction, opening, rolls, ev
     "请接着前半段叙述写出结果，不要重复前半段的内容，结尾按格式给出状态块。",
     "这一回合不要再提出新的判定请求。",
     "",
-    FORMAT_REMINDER,
+    session.mode === "dnd" ? DND_FORMAT_REMINDER : FORMAT_REMINDER,
   ].join("\n");
 }
 
@@ -2110,19 +2344,21 @@ function findLooseState(text) {
   return null;
 }
 
-function parseModelTurn(text) {
+function parseModelTurn(text, mode = "coc") {
   const source = normalizeModelText(text);
   const checksBlock = extractBlock(source, "checks");
   const stateBlock = extractBlock(source, "state") || extractBlock(source, "world_update");
   let checks = looseJson(checksBlock?.body) || [];
   if (!Array.isArray(checks)) checks = checks && typeof checks === "object" ? [checks] : [];
+  const allowedSkills = mode === "dnd" ? DND_SKILLS : SKILLS;
   checks = checks
     .filter((c) => c && typeof c === "object")
-    .slice(0, 2)
+    .slice(0, 3)
     .map((c) => ({
-      skill: SKILLS.some((s) => s.name === c.skill) ? c.skill : "侦查",
+      skill: allowedSkills.some((s) => s.name === c.skill) ? c.skill : allowedSkills[0].name,
       dc: Number(c.dc) || 15,
       why: String(c.why || "").slice(0, 60),
+      who: String(c.who || c.actor || c.name || "").slice(0, 40),
     }));
   let state = looseJson(stateBlock?.body);
   if (Array.isArray(state)) state = state.find((item) => item && typeof item === "object") || {};
@@ -2176,10 +2412,14 @@ function applyState(session, scenario, state, options = {}) {
     session.status.hp = clamp(session.status.hp + Number(state.hp), 0, session.status.hpMax);
     changes.push(`生命 ${before} → ${session.status.hp}`);
   }
-  if (Number.isFinite(Number(state.san)) && Number(state.san) !== 0) {
+  if (session.mode === "dnd" && Number.isFinite(Number(state.resource)) && Number(state.resource) !== 0) {
+    const before = session.status.san;
+    session.status.san = clamp(session.status.san + Number(state.resource), 0, session.status.sanMax);
+    changes.push(`${session.dnd?.resourceLabel || "职业资源"} ${before} → ${session.status.san}`);
+  } else if (Number.isFinite(Number(state.san)) && Number(state.san) !== 0) {
     const before = session.status.san;
     session.status.san = clamp(session.status.san + Number(state.san), 0, session.status.sanMax);
-    changes.push(`理智 ${before} → ${session.status.san}`);
+    changes.push(`${session.mode === "dnd" ? session.dnd?.resourceLabel || "职业资源" : "理智"} ${before} → ${session.status.san}`);
   }
   if (Number.isFinite(Number(state.money)) && Number(state.money) !== 0) {
     session.status.money += Number(state.money);
@@ -2190,6 +2430,89 @@ function applyState(session, scenario, state, options = {}) {
       if (clue && !session.clues.includes(clue)) {
         session.clues.push(String(clue));
         changes.push(`获得线索：${clue}`);
+      }
+    }
+  }
+  if (session.mode === "dnd") {
+    if (!session.dnd) session.dnd = normalizeDndCharacter(session.character, "dnd");
+    const dnd = session.dnd;
+    for (const name of (Array.isArray(state.conditions_add) ? state.conditions_add : []).slice(0, 8)) {
+      const value = clip(name, 20);
+      if (value && !dnd.conditions.includes(value)) {
+        dnd.conditions.push(value);
+        changes.push(`获得状态：${value}`);
+      }
+    }
+    for (const name of (Array.isArray(state.conditions_remove) ? state.conditions_remove : []).slice(0, 8)) {
+      const value = clip(name, 20);
+      const index = dnd.conditions.indexOf(value);
+      if (index >= 0) {
+        dnd.conditions.splice(index, 1);
+        changes.push(`移除状态：${value}`);
+      }
+    }
+    dnd.conditions = [...new Set(dnd.conditions)].slice(0, 16);
+    if (typeof state.inspiration === "boolean") {
+      dnd.inspiration = state.inspiration;
+      changes.push(`英雄灵感：${state.inspiration ? "获得" : "消耗"}`);
+    }
+    if (Number.isFinite(Number(state.exhaustion))) {
+      dnd.exhaustion = clamp((dnd.exhaustion || 0) + Number(state.exhaustion), 0, 6);
+      changes.push(`力竭等级：${dnd.exhaustion}`);
+    }
+    if (Number.isFinite(Number(state.hit_dice))) {
+      dnd.hitDiceRemaining = clamp((dnd.hitDiceRemaining || 0) + Number(state.hit_dice), 0, dnd.level);
+      changes.push(`生命骰剩余：${dnd.hitDiceRemaining}`);
+    }
+    if (Number.isFinite(Number(state.armor_class ?? state.ac))) {
+      dnd.armorClass = clamp(Number(state.armor_class ?? state.ac), 8, 30);
+      changes.push(`护甲等级 AC ${dnd.armorClass}`);
+    }
+    if (Number.isFinite(Number(state.speed))) {
+      dnd.speed = clamp(Number(state.speed), 0, 120);
+      changes.push(`速度 ${dnd.speed} 尺`);
+    }
+    if (state.death_saves && typeof state.death_saves === "object") {
+      dnd.deathSaves = {
+        successes: clamp(Number(state.death_saves.successes) || 0, 0, 3),
+        failures: clamp(Number(state.death_saves.failures) || 0, 0, 3),
+      };
+      changes.push(`死亡豁免：成功 ${dnd.deathSaves.successes}/3，失败 ${dnd.deathSaves.failures}/3`);
+    }
+    if (state.combat && typeof state.combat === "object" && !Array.isArray(state.combat)) {
+      const rawCombat = state.combat;
+      const initiative = (Array.isArray(rawCombat.initiative) ? rawCombat.initiative : [])
+        .slice(0, 20)
+        .map((item) => ({
+          name: clip(item?.name, 40),
+          init: Number(item?.init) || 0,
+          hp: Number(item?.hp),
+          ac: Number(item?.ac),
+          state: clip(item?.state, 80),
+        }))
+        .filter((item) => item.name);
+      dnd.combat = {
+        active: rawCombat.active !== false,
+        round: Math.max(0, Math.min(999, Math.floor(Number(rawCombat.round) || 0))),
+        zone: clip(rawCombat.zone, 80),
+        turn: clip(rawCombat.turn, 40),
+        initiative,
+      };
+      changes.push(dnd.combat.active
+        ? `战斗第 ${dnd.combat.round || 1} 轮：${dnd.combat.zone || "区域未定"}`
+        : "战斗结束");
+    }
+    if (state.rest === "short" || state.rest === "long") {
+      if (state.rest === "long") {
+        session.status.hp = session.status.hpMax;
+        session.status.san = session.status.sanMax;
+        dnd.hitDiceRemaining = dnd.level;
+        dnd.conditions = dnd.conditions.filter((name) => !["倒地", "昏迷"].includes(name));
+        dnd.exhaustion = Math.max(0, dnd.exhaustion - 1);
+        changes.push("完成长休：生命、职业资源、生命骰与部分状态恢复");
+      } else {
+        session.status.san = Math.min(session.status.sanMax, session.status.san + Math.max(1, Math.ceil(session.status.sanMax / 2)));
+        changes.push("完成短休：恢复部分职业资源");
       }
     }
   }
@@ -2302,7 +2625,15 @@ function applyState(session, scenario, state, options = {}) {
   if (!session.growth) session.growth = { xp: 0, level: 1, attrs: {} };
   if (Number.isFinite(Number(state.xp))) {
     session.growth.xp += Number(state.xp);
-    session.growth.level = 1 + Math.floor(session.growth.xp / 10);
+    session.growth.level = session.mode === "dnd" ? dndLevelForXp(session.growth.xp) : 1 + Math.floor(session.growth.xp / 10);
+    if (session.mode === "dnd") {
+      if (!session.dnd) session.dnd = normalizeDndCharacter(session.character, "dnd");
+      session.dnd.level = session.growth.level;
+      session.dnd.proficiencyBonus = 2 + Math.floor((session.growth.level - 1) / 4);
+      session.character.dnd = session.character.dnd || {};
+      session.character.dnd.level = session.growth.level;
+      session.character.dnd.proficiencyBonus = session.dnd.proficiencyBonus;
+    }
     changes.push(`经验 +${Number(state.xp)}（Lv.${session.growth.level}）`);
   }
   if (state.attrs_add && typeof state.attrs_add === "object") {
@@ -2342,8 +2673,13 @@ function applyState(session, scenario, state, options = {}) {
   if (state.ending) {
     session.ended = String(state.ending);
   }
-  if (session.status.hp <= 0 && !session.ended) session.ended = "力竭而亡";
-  if (session.status.san <= 0 && !session.ended) session.ended = "理智崩塌";
+  if (session.status.hp <= 0 && session.mode === "dnd") {
+    if (session.dnd && !session.dnd.conditions.includes("倒地")) session.dnd.conditions.push("倒地");
+    if (session.dnd?.deathSaves?.failures >= 3 && !session.ended) session.ended = "伤势过重而亡";
+  } else if (session.status.hp <= 0 && !session.ended) {
+    session.ended = "力竭而亡";
+  }
+  if (session.mode !== "dnd" && session.status.san <= 0 && !session.ended) session.ended = "理智崩塌";
   return { changes, fired, advanced };
 }
 
@@ -2361,7 +2697,7 @@ async function recoverTurnState(session, scenario, playerAction, narrative, sett
     "你只输出一个状态块，不要写任何叙述、解释或代码围栏。",
     "格式严格如下，JSON 必须合法，不能有注释和尾逗号：",
     `<${tag}>{"advance_minutes":10}</${tag}>`,
-    "可写字段：advance_minutes、hp、san、money、location、items_add、items_remove、npcs_add、relations、xp、level、clues_add、objectives_add、status_add、history_add、ending。",
+    `可写字段：advance_minutes、hp、${free ? "san" : session.mode === "dnd" ? "resource、conditions_add、conditions_remove、inspiration、exhaustion、hit_dice、rest、combat" : "san"}、money、location、items_add、items_remove、npcs_add、relations、xp、level、clues_add、objectives_add、history_add、ending。`,
     "只写本回合真实发生的改动；没有变化就输出 " + '{"advance_minutes":5}' + "。",
     "",
     "【本回合玩家行动】",
@@ -2372,7 +2708,7 @@ async function recoverTurnState(session, scenario, playerAction, narrative, sett
   ].join("\n");
   const raw = await askModel(prompt, settings, modelOverride);
   addUsage(session, raw.usage);
-  const parsed = parseModelTurn(raw.text);
+  const parsed = parseModelTurn(raw.text, session.mode);
   return parsed.state && Object.keys(parsed.state).length ? parsed.state : null;
 }
 
@@ -2400,7 +2736,7 @@ async function runTurn(session, scenario, playerAction, modelOverride) {
 
   const first = await askModel(buildPrompt(session, scenario, playerAction, settings), settings, modelOverride);
   addUsage(session, first.usage);
-  const parsed = parseModelTurn(first.text);
+  const parsed = parseModelTurn(first.text, session.mode);
   let narrative = parsed.narrative;
   if (
     session.mode === "free" &&
@@ -2424,10 +2760,14 @@ async function runTurn(session, scenario, playerAction, modelOverride) {
   let firedEvents = [];
 
   if (session.mode !== "free" && parsed.checks.length) {
-    const results = parsed.checks.map((c) => ({ ...rollCheck(session.character, c.skill, c.dc, session.difficulty), why: c.why }));
+    const results = parsed.checks.map((c) => ({
+      ...rollCheck(session.character, c.skill, c.dc, session.difficulty, session.mode),
+      why: c.why,
+    }));
     rolls = results;
     for (const r of results) {
-      const line = `${r.skill}${r.why ? `（${r.why}）` : ""}：d20=${r.roll}＋技能${r.skillBonus}=${r.total}　难度${r.dc}　${r.grade}`;
+      const bonusLabel = session.mode === "dnd" ? "修正" : "技能";
+      const line = `${r.skill}${r.why ? `（${r.why}）` : ""}：d20=${r.roll}＋${bonusLabel}${r.skillBonus}=${r.total}　DC ${r.dc}　${r.grade}`;
       segments.push({ type: "dice", text: line, grade: r.grade, at: startedAt });
       session.log.push({ type: "dice", text: line, at: startedAt });
     }
@@ -2450,7 +2790,7 @@ async function runTurn(session, scenario, playerAction, modelOverride) {
       modelOverride
     );
     addUsage(session, second.usage);
-    const parsed2 = parseModelTurn(second.text);
+    const parsed2 = parseModelTurn(second.text, session.mode);
     if (parsed2.narrative) {
       segments.push({ type: "gm", text: parsed2.narrative, suggestions: parsed2.suggestions, at: startedAt });
       session.log.push({ type: "gm", text: parsed2.narrative, suggestions: parsed2.suggestions, at: startedAt });
@@ -2555,7 +2895,7 @@ async function runOpening(session, scenario, modelOverride) {
         FREE_FORMAT_REMINDER,
       ].filter(Boolean).join("\n")
     : [
-        rulesBlock(settings, language),
+        session.mode === "dnd" ? dndRulesBlock(settings, language) : rulesBlock(settings, language),
         contentBoundaryBlock(),
         promptProfileBlock(session, scenario),
         playerProtocolBlock(session),
@@ -2583,11 +2923,14 @@ async function runOpening(session, scenario, modelOverride) {
             ? "【这是游戏的第一幕】开场白已经给过了，请顺着它往前推一小步：描写此刻正在发生的一件事、一个人的出现或一个细微的变化，把玩家推到一个需要做决定的位置。不要复述开场白。"
             : "【这是游戏的第一幕】请先输出上面开场白的目标语言译文，再顺着它推进一小步。译文要忠实，随后描写一个变化，把玩家推到需要决定的位置。"
           : "【这是游戏的第一幕】请写出开场：把玩家放进场景里，交代他在哪、此刻看到听到什么、眼前最值得注意的东西是什么。3 到 5 段，节奏稳一点，不要急着抛出全部悬念。",
-        "按格式给出正文、推荐行动和状态块（如果开局不推进时间，advance_minutes 写 0）。",
+        session.mode === "dnd"
+          ? "按 DND 格式给出正文、推荐行动和状态块。开场应提供当前区域、队伍可协作的战术目标、至少三条不同路线；如果开局不推进时间，advance_minutes 写 0。"
+          : "按格式给出正文、推荐行动和状态块（如果开局不推进时间，advance_minutes 写 0）。",
+        session.mode === "dnd" ? DND_FORMAT_REMINDER : "",
       ].join("\n");
   const raw = await askModel(prompt, settings, modelOverride);
   addUsage(session, raw.usage);
-  const parsed = parseModelTurn(raw.text);
+  const parsed = parseModelTurn(raw.text, session.mode);
   if (
     free &&
     violatesContentBoundary([
@@ -2618,8 +2961,21 @@ async function runOpening(session, scenario, modelOverride) {
 
 /* ---------- 角色创建 ---------- */
 
-function derived(attrs, difficulty, scenario) {
+function derived(attrs, difficulty, scenario, mode = "coc", character = {}) {
   const diff = DIFFICULTY[difficulty] || DIFFICULTY.normal;
+  if (mode === "dnd") {
+    const className = DND_CLASSES[character?.dnd?.className] ? character.dnd.className : "战士";
+    const cls = DND_CLASSES[className];
+    const hpMax = Math.max(6, cls.hpBase + (Number(attrs.con) - 5) * 2 + diff.hpShift);
+    return {
+      hpMax,
+      sanMax: cls.resourceMax,
+      resourceMax: cls.resourceMax,
+      money: scenario.startMoney ?? 50,
+      className,
+      resourceLabel: cls.resourceLabel,
+    };
+  }
   const hpMax = 18 + (attrs.con || 5) * 2 + diff.hpShift;
   const sanMax = 18 + (attrs.int || 5) + (attrs.per || 5) + diff.sanShift;
   return { hpMax, sanMax, money: scenario.startMoney ?? 300 };
@@ -2648,32 +3004,46 @@ function createSession({ character, scenarioId, difficulty, mode, scenarioDir, l
   if (!scenario) throw new Error("找不到这个剧本");
   const errors = validateCharacter(character, difficulty);
   if (errors.length) throw new Error(errors.join("；"));
+  const resolvedMode = resolveMode(mode, scenario);
   const attrs = {};
   for (const a of ATTRS) attrs[a.key] = Number(character.attrs[a.key]);
-  const d2 = derived(attrs, difficulty, scenario);
+  const normalizedDnd = normalizedDndProfile(character, attrs, resolvedMode);
+  const storedCharacter = {
+    name: clip(character.name, CLI.characterName),
+    gender: clip(character.gender, 20),
+    age: clip(character.age, 20),
+    role: clip(character.role, 60),
+    appearance: clip(character.appearance, CLI.characterField),
+    personality: clip(character.personality, CLI.characterField),
+    background: clip(character.background, CLI.characterField),
+    goal: clip(character.goal, CLI.characterField),
+    ability: resolvedMode === "free" ? clip(character.ability, CLI.characterField) : "",
+    attrs,
+    ...(normalizedDnd ? { dnd: normalizedDnd } : {}),
+  };
+  const d2 = derived(attrs, difficulty, scenario, resolvedMode, storedCharacter);
+  if (normalizedDnd) {
+    normalizedDnd.resourceLabel = d2.resourceLabel;
+    normalizedDnd.resourceMax = d2.resourceMax;
+  }
   const startTime = scenarioStartParts(scenario);
+  const startItems = [...(scenario.startItems || [])];
+  if (normalizedDnd) {
+    for (const item of DND_CLASSES[normalizedDnd.className]?.equipment || []) {
+      if (!startItems.includes(item)) startItems.push(item);
+    }
+  }
   const session = {
     scenarioId,
     difficulty,
-    mode: resolveMode(mode, scenario),
+    mode: resolvedMode,
     language: normalizeLanguage(language || character.language),
-    character: {
-      name: clip(character.name, CLI.characterName),
-      gender: clip(character.gender, 20),
-      age: clip(character.age, 20),
-      role: clip(character.role, 60),
-      appearance: clip(character.appearance, CLI.characterField),
-      personality: clip(character.personality, CLI.characterField),
-      background: clip(character.background, CLI.characterField),
-      goal: clip(character.goal, CLI.characterField),
-      ability: resolveMode(mode, scenario) === "free" ? clip(character.ability, CLI.characterField) : "",
-      attrs,
-    },
+    character: storedCharacter,
     status: { hp: d2.hpMax, hpMax: d2.hpMax, san: d2.sanMax, sanMax: d2.sanMax, money: d2.money },
     time: startTime,
     openingAt: clockText(startTime),
     location: scenario.startLocation || "",
-    inventory: [...(scenario.startItems || [])],
+    inventory: startItems,
     clues: [],
     relations: {},
     npcsKnown: [],
@@ -2684,6 +3054,16 @@ function createSession({ character, scenarioId, difficulty, mode, scenarioDir, l
     firedEvents: [],
     eventLog: [],
     history: [],
+    ...(normalizedDnd
+      ? {
+          dnd: {
+            ...normalizedDnd,
+            resourceLabel: d2.resourceLabel,
+            resourceMax: d2.resourceMax,
+            hitDiceRemaining: normalizedDnd.level,
+          },
+        }
+      : {}),
     log: [],
     turns: 0,
     turnTimes: {},
@@ -2751,24 +3131,46 @@ function saveSession(session, file) {
 
 function loadSession(file) {
   try {
-    return decryptJson(fs.readFileSync(file || SAVE_FILE, "utf8"));
+    const session = decryptJson(fs.readFileSync(file || SAVE_FILE, "utf8"));
+    if (!session || typeof session !== "object") return session;
+    session.mode = resolveMode(session.mode, session.scenario);
+    if (session.mode === "dnd") {
+      session.character ||= {};
+      session.character.dnd = normalizedDndProfile(
+        session.character,
+        session.character.attrs || {},
+        "dnd"
+      );
+      if (!session.dnd) {
+        session.dnd = {
+          ...session.character.dnd,
+          conditions: [],
+          inspiration: false,
+          exhaustion: 0,
+          deathSaves: { successes: 0, failures: 0 },
+          combat: { active: false, round: 0, zone: "", turn: "", initiative: [] },
+          hitDiceRemaining: session.character.dnd.level,
+        };
+      }
+    }
+    return session;
   } catch {
     return null;
   }
 }
 
 module.exports = {
-  ROOT, WORK, SCENARIO_DIR, PRESET_DIR, USER_SCENARIO_DIR, config, ATTRS, SKILLS, DIFFICULTY, ATTR_POINTS, ATTR_MIN, ATTR_MAX,
+  ROOT, WORK, SCENARIO_DIR, PRESET_DIR, USER_SCENARIO_DIR, config, ATTRS, SKILLS, DND_SKILLS, DND_CLASSES, PLAY_STYLES, MODE_LABELS, DIFFICULTY, ATTR_POINTS, ATTR_MIN, ATTR_MAX,
   modelDisplayName,
   NARRATIVE_LENGTH, DEFAULT_SETTINGS,
   LANGUAGES, normalizeLanguage, languageInstruction,
-  promptProfileBlock, publicGmRules, freeRulesBlock,
+  promptProfileBlock, publicGmRules, freeRulesBlock, dndRulesBlock,
   normalizePlayerProtocol,
   listScenarios, loadScenario, scenarioVisibleTo, clearScenarioCache, sanitizeCoverStyle, sanitizeScenarioVisual, clockText,
   parseDateTime, formatDateTime, scenarioStartParts, normalizeSessionTime,
   advanceTime, applyState, actionStateGate, parseModelTurn, buildPrompt, buildContinuePrompt,
   violatesContentBoundary,
-  resolveMode, rollCheck, skillValue, runTurn, runOpening, createSession, saveSession, loadSession,
+  resolveMode, rollCheck, skillValue, dndSkillValue, abilityModifier, dndProficiencyBonus, normalizeDndCharacter, runTurn, runOpening, createSession, saveSession, loadSession,
   validateCharacter, sleep,
   getSettings, saveSettings, saveCustomScenario, readScenarioRaw, deleteCustomScenario,
   listPresets, savePreset, loadPreset, deletePreset, archiveOldLog,

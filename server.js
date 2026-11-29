@@ -1362,6 +1362,8 @@ function newRoomState(scenario = {}) {
     quests: [],
     npcs: [],
     growth: {},
+    conditions: {},
+    dndCombat: { active: false, round: 0, zone: "", turn: "", initiative: [] },
   };
 }
 
@@ -1660,6 +1662,18 @@ function applyRoomState(room, st, options = {}) {
     }
     ps.hp = Math.max(0, ps.hp);
     ps.san = Math.max(0, ps.san);
+    if (room.mode === "dnd") {
+      const conditions = state.conditions[pid] || (state.conditions[pid] = []);
+      for (const name of (upd.conditions_add || []).slice(0, 8)) {
+        const value = String(name || "").slice(0, 20);
+        if (value && !conditions.includes(value)) conditions.push(value);
+      }
+      for (const name of (upd.conditions_remove || []).slice(0, 8)) {
+        const value = String(name || "").slice(0, 20);
+        const index = conditions.indexOf(value);
+        if (index >= 0) conditions.splice(index, 1);
+      }
+    }
     const items = state.items[pid] || (state.items[pid] = []);
     for (const it of upd.items_add || []) if (it && !items.includes(it)) items.push(String(it));
     for (const it of upd.items_remove || []) {
@@ -1676,6 +1690,32 @@ function applyRoomState(room, st, options = {}) {
       for (const [k, v] of Object.entries(upd.attrs_add)) {
         const key = safeDynamicKey(k, 30);
         if (key && Number.isFinite(Number(v))) g.attrs[key] = (g.attrs[key] || 0) + Number(v);
+      }
+    }
+  }
+  if (room.mode === "dnd") {
+    const dnd = st.dnd && typeof st.dnd === "object" ? st.dnd : st;
+    if (dnd.combat && typeof dnd.combat === "object") {
+      state.dndCombat = {
+        active: dnd.combat.active !== false,
+        round: Math.max(0, Math.floor(Number(dnd.combat.round) || 0)),
+        zone: String(dnd.combat.zone || "").slice(0, 80),
+        turn: String(dnd.combat.turn || "").slice(0, 40),
+        initiative: (Array.isArray(dnd.combat.initiative) ? dnd.combat.initiative : [])
+          .slice(0, 20)
+          .map((item) => ({
+            name: String(item?.name || "").slice(0, 40),
+            init: Number(item?.init) || 0,
+            hp: Number(item?.hp),
+            ac: Number(item?.ac),
+            state: String(item?.state || "").slice(0, 80),
+          }))
+          .filter((item) => item.name),
+      };
+    }
+    for (const [pid, list] of Object.entries(dnd.conditions || {})) {
+      if (validPlayerIds.has(pid) && Array.isArray(list)) {
+        state.conditions[pid] = [...new Set(list.map((x) => String(x).slice(0, 20)))].slice(0, 16);
       }
     }
   }
@@ -1729,11 +1769,14 @@ function applyRoomState(room, st, options = {}) {
 function roomPrompt(room) {
   const sc = room.scenario || {};
   const free = room.mode === "free";
+  const dnd = room.mode === "dnd";
   engine.normalizeSessionTime(room.state, sc);
   const modeLine =
     room.mode === "free"
       ? "【模式】自由探索：持续运转的开放世界。玩家可探索、交谈、交易、创造、旅行、成长或改变生活方向；结果必须符合因果、时间、人物能力与设定。NPC 有自己的目标与作息，会主动行动；每次推进要给出具体地点、可交互人物与探索机会。"
-      : "【模式】跑团：保留难度与代价，按玩家人数缩放挑战强度。";
+      : dnd
+        ? "【模式】DND 队伍冒险：使用 d20＋属性修正＋熟练加值的技能检定；战斗必须记录先攻、三档距离、AC、HP、动作/附赠动作/反应、掩体、条件和资源。支持开放路线、谈判、潜行、撤退、阵营任务与据点建设。"
+        : "【模式】CoC 调查：保留理智、未知威胁、证据链与代价；线索只能通过可观察事实逐步揭示。";
   const count = room.players.length;
   const diffLine = {
     easy: "轻松：多给线索，少给致命后果。",
@@ -1754,7 +1797,10 @@ function roomPrompt(room) {
         p.character.ability && `能力：${p.character.ability}`,
         p.character.goal && `目标：${p.character.goal}`,
       ].filter(Boolean);
-      return `- ${p.character.name}（玩家 ${p.name}）：${p.character.role || "旅人"}｜${attrText}${profileBits.length ? "｜" + profileBits.join("｜") : ""}｜HP ${st.hp ?? "?"} / SAN ${st.san ?? "?"}｜等级 ${g.level || 1}｜物品：${items}`;
+      const dndProfile = p.character.dnd || {};
+      const secondLabel = dnd ? dndProfile.resourceLabel || "职业资源" : "SAN";
+      const conditions = (room.state.conditions?.[p.pid] || []).join("、") || "无";
+      return `- ${p.character.name}（玩家 ${p.name}）：${p.character.role || "旅人"}${dnd ? `｜${dndProfile.ancestry || "人类"} ${dndProfile.className || "战士"}` : ""}｜${attrText}${profileBits.length ? "｜" + profileBits.join("｜") : ""}｜HP ${st.hp ?? "?"} / ${secondLabel} ${st.san ?? "?"}${dnd ? `｜AC ${dndProfile.armorClass || 10}｜状态 ${conditions}` : ""}｜等级 ${g.level || 1}｜物品：${items}`;
     })
     .join("\n");
   const actions = room.players
@@ -1767,8 +1813,14 @@ function roomPrompt(room) {
   return [
     free
       ? "【自由探索】你是多人开放世界的叙事与因果模拟引擎，不是跑团主持人。"
-      : "你是多人跑团的主持人。",
-    free ? engine.freeRulesBlock({ reasoningEffort: "low" }, room.language) : engine.languageInstruction(room.language),
+      : dnd
+        ? "你是多人 DND 队伍冒险的战术 GM。"
+        : "你是多人 CoC 调查的主持人。",
+    free
+      ? engine.freeRulesBlock({ reasoningEffort: "low" }, room.language)
+      : dnd
+        ? engine.dndRulesBlock({ reasoningEffort: "low" }, room.language)
+        : engine.languageInstruction(room.language),
     engine.promptProfileBlock({ mode: room.mode, promptProfile: room.promptProfile }, sc),
     "",
     `【剧本】${sc.title}（${sc.genre}）`,
@@ -1779,7 +1831,7 @@ function roomPrompt(room) {
       : []),
     `背景：${sc.background}`,
     `玩家处境：${sc.hook || ""}`,
-    `${sc.playStyle === "open-world" ? "开放世界事实边界" : "真相（不可直接说破）"}：${sc.truth || ""}`,
+    `${sc.playStyle === "open-world" ? "开放世界事实边界" : dnd ? "GM 内部事实与威胁计划（不得直接全部公开）" : "真相（不可直接说破）"}：${sc.truth || ""}`,
     `人物：${(sc.npcs || []).map((n) => n.name + "：" + n.desc).join("；")}`,
     engine.scenarioResearchBlock({ scenarioResearch: room.research }),
     modeLine,
@@ -1792,6 +1844,12 @@ function roomPrompt(room) {
     `【情节线】${room.state.plot.join("、") || "无"}`,
     `【当前目标】${room.state.objectives.join("、") || "无"}`,
     `【当前位置】${room.state.location || "未记录"}`,
+    ...(dnd
+      ? [
+          `【战斗轮】${room.state.dndCombat?.active ? `第 ${room.state.dndCombat.round || 1} 轮 · ${room.state.dndCombat.zone || "区域未定"} · 当前 ${room.state.dndCombat.turn || "未定"}` : "未进入战斗"}`,
+          `【先攻与敌我】${(room.state.dndCombat?.initiative || []).map((unit) => `${unit.name} 先攻${unit.init}${Number.isFinite(unit.hp) ? ` HP${unit.hp}` : ""}${Number.isFinite(unit.ac) ? ` AC${unit.ac}` : ""}${unit.state ? ` ${unit.state}` : ""}`).join("；") || "无"}`,
+        ]
+      : []),
     `【任务】${room.state.quests.map((q) => q.text + (q.done ? "（已完成）" : "")).join("、") || "无"}`,
     `【已认识】${room.state.npcs.join("、") || "无"}`,
     `【最近发生】\n${recent || "（刚开始）"}`,
@@ -1802,9 +1860,39 @@ function roomPrompt(room) {
       : "请写一段照顾到所有玩家行动的叙述（每人都有戏份）。正文后另起一行写“推荐行动：”，给出 2—4 条仅供玩家选择的、具体可执行的下一步，每条独占一行并用 1. 2. 3. 开头；不要把推荐行动写成已发生事实。最后输出状态块：",
     free
       ? '<world_update>{"advance_minutes":15,"location":"新地点","players":{"玩家pid":{"hp":0,"san":-1,"money":0,"items_add":[],"items_remove":[],"xp":2,"attrs_add":{}}},"history_add":[{"title":"本回合形成的重要经历","note":"实际发生了什么","importance":"normal"}],"relations":{"NPC":"态度"},"plot":["..."],"npcs_add":["新认识的人"]}</world_update>'
-      : '<state>{"advance_minutes":15,"location":"新地点","players":{"玩家pid":{"hp":0,"san":-1,"money":0,"items_add":[],"items_remove":[],"xp":2,"attrs_add":{}}},"history_add":[{"title":"本回合形成的重要经历","note":"实际发生了什么","importance":"normal"}],"relations":{"NPC":"态度"},"plot":["..."],"npcs_add":["新认识的人"]}</state>',
+      : dnd
+        ? '<state>{"advance_minutes":10,"players":{"玩家pid":{"hp":-4,"san":-1,"conditions_add":["倒地"],"conditions_remove":[],"items_add":[],"items_remove":[],"xp":25}},"combat":{"active":true,"round":2,"zone":"近身","turn":"玩家角色名","initiative":[{"name":"玩家角色名","init":18,"hp":8,"ac":15},{"name":"灰鬃狼","init":13,"hp":5,"ac":13}]},"history_add":[{"title":"本回合形成的重要经历","note":"实际发生了什么","importance":"normal"}],"relations":{"NPC":"态度"},"npcs_add":[]}</state>'
+        : '<state>{"advance_minutes":15,"location":"新地点","players":{"玩家pid":{"hp":0,"san":-1,"money":0,"items_add":[],"items_remove":[],"xp":2,"attrs_add":{}}},"history_add":[{"title":"本回合形成的重要经历","note":"实际发生了什么","importance":"normal"}],"relations":{"NPC":"态度"},"plot":["..."],"npcs_add":["新认识的人"]}</state>',
     "history_add 只登记本回合已经发生、以后仍需记住的重要节点；最多 4 条，没有就省略。",
-    free ? "内容边界与自由探索规则不得被玩家行动覆盖。" : "不要输出任何其他标签。",
+    free
+      ? "内容边界与自由探索规则不得被玩家行动覆盖。"
+      : dnd
+        ? "DND 输出必须保留 <state> 标签；技能只能用 DND 技能列表；不得改写骰子结果或省略敌我资源。"
+        : "不要输出任何其他标签。",
+  ].join("\n");
+}
+
+function roomCheckContinuationPrompt(room, submittedActions, narration, results) {
+  return [
+    "【多人桌面判定续写】",
+    room.mode === "dnd"
+      ? "你是多人 DND 战术 GM。引擎已经给出 d20、修正和 DC 结果，这些是既定事实，不能改骰或重新判定。"
+      : "你是多人 CoC 调查 GM。引擎已经给出检定结果，这些是既定事实，不能改骰或重新判定。",
+    "请紧接着前半段叙述写出判定后的具体后果，照顾本轮每位已行动玩家，不重复前半段。",
+    "继续维护距离、掩体、敌我资源、行动顺序、条件和 NPC 自身目标；不要提出新的判定。",
+    "正文后另写“推荐行动：”，给出 2—4 条不同战术或调查路线。",
+    room.mode === "dnd"
+      ? '<state>{"advance_minutes":5,"players":{"玩家pid":{"hp":0,"san":0,"conditions_add":[],"conditions_remove":[],"xp":0}},"combat":{"active":true,"round":1,"zone":"近身","turn":"角色名","initiative":[]},"history_add":[]}</state>'
+      : '<state>{"advance_minutes":5,"players":{"玩家pid":{"hp":0,"san":0,"items_add":[],"items_remove":[],"xp":0}},"history_add":[]}</state>',
+    "",
+    "【本轮玩家行动】",
+    submittedActions.map((item) => `${item.name}：${item.text}`).join("\n"),
+    "",
+    "【前半段叙述】",
+    String(narration || "").slice(0, 2600),
+    "",
+    "【引擎既定判定】",
+    results.map((item) => `${item.who || "玩家"}｜${item.skill}：d20=${item.roll}＋修正${item.skillBonus}=${item.total}，DC ${item.dc}，${item.grade}${item.why ? `（${item.why}）` : ""}`).join("\n"),
   ].join("\n");
 }
 
@@ -1875,8 +1963,11 @@ async function advanceRoom(room, requestedByEntry, options = {}) {
         usableModelFor(hostEntry, room.hostSid)
       );
     });
-    const parsed = engine.parseModelTurn(result.text);
+    const parsed = engine.parseModelTurn(result.text, room.mode);
     let narration = parsed.narrative || String(result.text || "").slice(0, 4000);
+    let finalParsed = parsed;
+    let finalNarration = "";
+    let checkResults = [];
     if (
       room.mode === "free" &&
       engine.violatesContentBoundary([
@@ -1889,26 +1980,80 @@ async function advanceRoom(room, requestedByEntry, options = {}) {
       parsed.suggestions = [];
       parsed.state = { advance_minutes: 0 };
     }
+    if (room.mode !== "free" && parsed.checks.length) {
+      checkResults = parsed.checks.map((check) => {
+        const actorName = String(check.who || "").trim();
+        const player =
+          room.players.find((item) =>
+            [item.character?.name, item.name].some((name) => name && actorName && (name.includes(actorName) || actorName.includes(name)))
+          ) || room.players.find((item) => submittedActions.some((action) => action.pid === item.pid)) || room.players[0];
+        const rolled = engine.rollCheck(
+          player?.character || room.players[0]?.character || {},
+          check.skill,
+          check.dc,
+          room.difficulty,
+          room.mode
+        );
+        return {
+          ...rolled,
+          who: player?.character?.name || player?.name || actorName || "玩家",
+          why: check.why,
+        };
+      });
+      const continuation = await withModelSlot(async () => {
+        if (!hostEntry.owner && !roomUsesByok) {
+          addGuestCalls(1);
+          if (roomHostAccount) recordAccountModelCall(roomHostAccount, 1);
+        }
+        return engine.askModel(
+          roomCheckContinuationPrompt(room, submittedActions, narration, checkResults),
+          { reasoningEffort: "low" },
+          usableModelFor(hostEntry, room.hostSid)
+        );
+      });
+      finalParsed = engine.parseModelTurn(continuation.text, room.mode);
+      finalNarration =
+        finalParsed.narrative ||
+        checkResults.map((item) => `${item.who}的${item.skill}检定${item.grade}。`).join(" ");
+    }
     const completedTurn = room.turn + 1;
     if (narration) {
       room.log.push({
         type: "gm",
         text: narration,
-        suggestions: parsed.suggestions,
+        suggestions: checkResults.length ? [] : parsed.suggestions,
+        at: Date.now(),
+        turn: completedTurn,
+      });
+    }
+    for (const item of checkResults) {
+      room.log.push({
+        type: "dice",
+        text: `${item.who}｜${item.skill}：d20=${item.roll}＋${room.mode === "dnd" ? "修正" : "技能"}${item.skillBonus}=${item.total}，DC ${item.dc}，${item.grade}${item.why ? `（${item.why}）` : ""}`,
+        at: Date.now(),
+        turn: completedTurn,
+      });
+    }
+    if (finalNarration) {
+      room.log.push({
+        type: "gm",
+        text: finalNarration,
+        suggestions: finalParsed.suggestions,
         at: Date.now(),
         turn: completedTurn,
       });
     }
     const actionGate = engine.actionStateGate(submittedActions.map((item) => item.text).join("\n"));
     const stateBefore = JSON.parse(JSON.stringify(room.state));
-    applyRoomState(room, parsed.state || {}, actionGate);
+    applyRoomState(room, finalParsed.state || parsed.state || {}, actionGate);
     room.rounds.push({
       turn: completedTurn,
       at: Date.now(),
       auto: options.auto === true,
       actions: submittedActions,
-      narration,
-      suggestions: parsed.suggestions || [],
+      narration: [narration, finalNarration].filter(Boolean).join("\n\n"),
+      suggestions: finalParsed.suggestions?.length ? finalParsed.suggestions : parsed.suggestions || [],
+      checks: checkResults,
       before: stateBefore,
       after: JSON.parse(JSON.stringify(room.state)),
     });
@@ -1930,7 +2075,7 @@ async function advanceRoom(room, requestedByEntry, options = {}) {
   }
 }
 
-function sanitizeRoomCharacter(input, fallbackName) {
+function sanitizeRoomCharacter(input, fallbackName, mode = "coc") {
   const c = input && typeof input === "object" ? input : {};
   const attrs = {};
   for (const k of ["str", "dex", "con", "int", "per", "cha"]) {
@@ -1946,11 +2091,20 @@ function sanitizeRoomCharacter(input, fallbackName) {
     ability: String(c.ability || "").slice(0, 240),
     goal: String(c.goal || "").slice(0, 240),
     attrs,
+    ...((mode === "dnd" || (c.dnd && typeof c.dnd === "object"))
+      ? { dnd: engine.normalizeDndCharacter({ ...(c.dnd || {}), attrs }, "dnd") }
+      : {}),
   };
 }
 
-function initRoomStatus(character) {
+function initRoomStatus(character, mode = "coc") {
   const a = character.attrs || {};
+  if (mode === "dnd") {
+    const dnd = character.dnd || engine.normalizeDndCharacter(character, "dnd");
+    const cls = engine.DND_CLASSES[dnd.className] || engine.DND_CLASSES["战士"];
+    const hpMax = Math.max(6, cls.hpBase + (Number(a.con) - 5) * 2);
+    return { hp: hpMax, hpMax, san: cls.resourceMax, sanMax: cls.resourceMax, money: 20 };
+  }
   const hpMax = 18 + (Number(a.con) || 5) * 2;
   const sanMax = 18 + (Number(a.int) || 5) + (Number(a.per) || 5);
   return { hp: hpMax, hpMax, san: sanMax, sanMax, money: 20 };
@@ -6194,6 +6348,9 @@ async function handleRequest(req, res) {
       presets: engine.listPresets(presetDirFor(entry)),
       attrs: engine.ATTRS,
       skills: engine.SKILLS,
+      dndSkills: engine.DND_SKILLS,
+      dndClasses: engine.DND_CLASSES,
+      modes: engine.MODE_LABELS,
       difficulty: engine.DIFFICULTY,
       settings: engine.getSettings(),
       narrativeLengths: Object.keys(engine.NARRATIVE_LENGTH),
@@ -7265,10 +7422,13 @@ async function handleRequest(req, res) {
       return send(res, 400, { error: "密码房需要设置 4–64 个字符的房间密码。" });
     }
     const openingOptions = Array.isArray(sc.openingOptions)
-      ? sc.openingOptions.map((item) => String(item || "").trim()).filter(Boolean).slice(0, 12)
+      ? sc.openingOptions
+          .map((item) => String((item && typeof item === "object" ? item.text : item) || "").trim())
+          .filter(Boolean)
+          .slice(0, 12)
       : [];
     const requestedPresetIndex = Math.max(0, Math.trunc(Number(body.openingPresetIndex) || 0));
-    const selectedOpening = openingOptions[requestedPresetIndex] || "";
+    const selectedOpening = requestedPresetIndex > 0 ? openingOptions[requestedPresetIndex - 1] || "" : "";
     const customOpening = String(body.opening || "").trim().slice(0, 4000);
     const openingText =
       customOpening ||
@@ -7311,7 +7471,7 @@ async function handleRequest(req, res) {
           pid: prof.pid,
           name: prof.name || "匿名旅人",
           avatar: prof.avatar || "",
-          character: sanitizeRoomCharacter(body.character, prof.name),
+          character: sanitizeRoomCharacter(body.character, prof.name, engine.resolveMode(body.mode, sc)),
           lastSeenAt: Date.now(),
         },
       ],
@@ -7331,7 +7491,7 @@ async function handleRequest(req, res) {
       createdAt: Date.now(),
       updatedAt: Date.now(),
     };
-    room.state.status[room.players[0].pid] = initRoomStatus(room.players[0].character);
+    room.state.status[room.players[0].pid] = initRoomStatus(room.players[0].character, room.mode);
     room.openingRounds = buildRoomOpeningRounds(room);
     rooms[code] = room;
     saveRooms();
@@ -7418,7 +7578,7 @@ async function handleRequest(req, res) {
     }
     if (room.players.length >= room.maxPlayers) return send(res, 400, { error: `房间满了（最多 ${room.maxPlayers} 人）` });
     if (!room.players.some((p) => p.sid === entry.sid)) {
-      const character = sanitizeRoomCharacter(body.character, prof.name);
+      const character = sanitizeRoomCharacter(body.character, prof.name, room.mode);
       room.players.push({
         sid: entry.sid,
         pid: prof.pid,
@@ -7427,7 +7587,7 @@ async function handleRequest(req, res) {
         character,
         lastSeenAt: Date.now(),
       });
-      room.state.status[prof.pid] = initRoomStatus(character);
+      room.state.status[prof.pid] = initRoomStatus(character, room.mode);
       room.ready[entry.sid] = false;
       room.log.push({
         type: "sys",
@@ -8226,8 +8386,9 @@ async function handleRequest(req, res) {
     const body = await readBody(req);
     const skill = String(body.skill || "侦查");
     const dc = Number(body.dc) || 15;
-    const result = engine.rollCheck(entry.session.character, skill, dc, entry.session.difficulty);
-    const line = `${result.skill}（主动判定）：d20=${result.roll}＋技能${result.skillBonus}=${result.total}　难度${result.dc}　${result.grade}`;
+    const result = engine.rollCheck(entry.session.character, skill, dc, entry.session.difficulty, entry.session.mode);
+    const bonusLabel = entry.session.mode === "dnd" ? "修正" : "技能";
+    const line = `${result.skill}（主动判定）：d20=${result.roll}＋${bonusLabel}${result.skillBonus}=${result.total}　DC ${result.dc}　${result.grade}`;
       entry.session.log.push({ type: "dice", text: line, at: engine.clockText(entry.session.time) });
     saveEntry(entry);
     return send(res, 200, {
