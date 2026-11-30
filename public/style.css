@@ -2728,3 +2728,71 @@ body:has(.owner-closed-banner) #game { padding-top: 28px; }
 @media (max-width: 900px) {
   .home-hero { margin-bottom: 14px; }
 }
+
+/* ========== 对局页界面精简（玩家反馈：太挤太杂） ========== */
+/* 1) 进入剧本后隐藏底部导航 */
+body.in-game #bottom-nav { display: none !important; }
+
+/* 2) 桌面端：右侧状态栏可收起，默认也稍微收窄 */
+.desktop-only { display: inline-flex; }
+@media (min-width: 901px) {
+  #game.on { grid-template-columns: minmax(0, 1fr) 328px; }
+  #game.on.side-collapsed { grid-template-columns: minmax(0, 1fr) 0; }
+  #game.on.side-collapsed #side { display: none; }
+}
+@media (max-width: 900px) {
+  .desktop-only { display: none !important; }
+}
+
+/* 收起后右侧的展开手柄 */
+.side-expand {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 40;
+  padding: 12px 7px;
+  border-radius: 10px 0 0 10px;
+  border: 1px solid var(--line);
+  border-right: 0;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 1px;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+}
+.side-expand:hover { color: var(--text); border-color: var(--accent); }
+
+/* 3) 指令集移到输入框下方，做成一条紧凑工具条 */
+#game-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  margin-top: 8px;
+  padding: 6px 2px 2px;
+  border-top: 1px dashed var(--line);
+  scrollbar-width: none;
+}
+#game-tools::-webkit-scrollbar { display: none; }
+#game-tools .hint { font-size: 11px; white-space: nowrap; margin-right: 2px; }
+#game-tools button {
+  padding: 5px 10px;
+  font-size: 12px;
+  line-height: 1.2;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#game-tools button:hover { color: var(--text); border-color: var(--accent); }
+#game-tools #btn-quit:hover { color: #e08a9a; border-color: #e08a9a; }
+
+/* 顶部栏现在只放标题/时间/语言，留出更多正文空间 */
+@media (min-width: 901px) {
+  #game.on #topbar { padding-top: 66px; }
+}

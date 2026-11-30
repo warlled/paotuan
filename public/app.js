@@ -6493,3 +6493,55 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !$("sc-detail-modal")?.classList.contains("hidden")) closeScenarioDetail();
 });
 
+
+/* ---------- 对局页外壳：隐藏底部导航 + 状态栏收起 ---------- */
+(function initGameChrome() {
+  const gameEl = $("game");
+  if (!gameEl) return;
+
+  // 进入对局时给 body 打标记，让底部导航让位给正文
+  const syncShell = () => {
+    document.body.classList.toggle("in-game", gameEl.classList.contains("on"));
+  };
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(syncShell).observe(gameEl, { attributes: true, attributeFilter: ["class"] });
+  }
+  syncShell();
+
+  // 右侧状态栏收起 / 展开，记住选择
+  const SIDE_KEY = "pt-side-collapsed";
+  const applyCollapsed = (collapsed) => {
+    gameEl.classList.toggle("side-collapsed", collapsed);
+    $("side-expand")?.classList.toggle("hidden", !collapsed);
+    try {
+      localStorage.setItem(SIDE_KEY, collapsed ? "1" : "0");
+    } catch {}
+  };
+  $("btn-side-collapse")?.addEventListener("click", () => {
+    applyCollapsed(true);
+    if (typeof updateHud === "function") updateHud();
+  });
+  $("side-expand")?.addEventListener("click", () => {
+    applyCollapsed(false);
+    if (typeof updateHud === "function") updateHud();
+  });
+  try {
+    if (localStorage.getItem(SIDE_KEY) === "1") applyCollapsed(true);
+  } catch {}
+
+  // 窄屏设备上强制取消收起，避免和抽屉模式冲突
+  const unstickOnMobile = () => {
+    if (window.innerWidth <= 900) {
+      gameEl.classList.remove("side-collapsed");
+      $("side-expand")?.classList.add("hidden");
+    } else {
+      try {
+        if (localStorage.getItem(SIDE_KEY) === "1") {
+          gameEl.classList.add("side-collapsed");
+          $("side-expand")?.classList.remove("hidden");
+        }
+      } catch {}
+    }
+  };
+  window.addEventListener("resize", unstickOnMobile);
+})();

@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#fbf7f1">
 <title>万达维 · wonderweb</title>
 <meta name="description" content="万达维 wonderweb：用热爱与用心，为玩家打造的免费 AI 角色扮演平台，支持跑团规则与自由探索。">
-<link rel="stylesheet" href="/style.css?v=20261128-brand2">
+<link rel="stylesheet" href="/style.css?v=20261129-gameui1">
 <link rel="stylesheet" href="/bottom-nav.css?v=20261127-navpages1">
 </head>
 <body>
@@ -76,6 +76,16 @@
           <p><b>DND 队伍冒险</b>使用独立的 18 项技能与 12 个职业，支持职业熟练、AC、先攻、近身/近距/远距三档空间、动作/附赠动作/反应、短休长休、生命骰、法术或职业资源、状态效果、灵感、力竭和死亡豁免。战斗不是唯一路线，谈判、潜行、探索、撤离、阵营任务与据点建设都可以推进局势。</p>
           <p>新增原创西幻长篇<b>《灰烬王冠：铁杉关》</b>与原创东方玄幻长篇<b>《九霄残卷：云海无门》</b>。两部剧本各有 12 名 NPC、12 个地点/势力/威胁实体、12 条情报、6 种阶段结局、4 张动态世界表和 6 种开局，并包含完整的战术地形、敌人行为、休息成本、职业剧情钩子与多路线结局。</p>
           <p>旧版<b>《雨夜陆宅》</b>和<b>《雾港灯塔》</b>已从内置剧本库撤下。选择两个新剧本时会自动切换到 DND 队伍冒险，也可以手动改用 CoC 调查或开放世界。单人和联机房间均已支持新的三模式选择，联机 DND 会记录先攻、敌我资源、条件、骰子结果和战斗轮。</p>
+        </div>
+      </article>
+      <article class="official-notice">
+        <time>2026-11-29</time>
+        <div>
+          <b>对局页界面精简：正文更宽、指令更顺手</b>
+          <p>有玩家反馈对局页太挤、正文区太窄，这一版按反馈做了三处调整：</p>
+          <p><b>① 进入剧本后隐藏底部导航：</b>主页 / 创作 / 社区那一排在读正文时不再占着屏幕底部，退出对局后自动恢复，手机上同样生效。</p>
+          <p><b>② 指令集下移到输入框下方：</b>「开场 / 导入回合 / 正文 TXT / 导出 / 存档 / 读档 / 重新开始 / 退出」从顶部搬到输入框下面，做成一条紧凑工具条，和「先写行动、再管存档」的操作顺序一致；顶部只保留标题、时间与语言选择。手机上这条工具条可以左右滑动。</p>
+          <p><b>③ 右侧状态栏可收起：</b>右上角新增「收起状态栏」按钮，收起后正文区占满整行（实测同一窗口下正文宽度从 1246px 增加到 1574px），右边缘留有「‹ 状态」手柄随时展开；状态栏默认宽度也从 352px 收窄到 328px。收起状态会被记住，下次进对局保持你的选择。</p>
         </div>
       </article>
       <article class="official-notice">
@@ -1376,17 +1386,7 @@
           <option value="ru">Русский</option>
         </select>
         <button id="btn-side-toggle" class="mobile-only" type="button" aria-expanded="false">状态</button>
-        <span class="hint" id="tb-save">自动存档</span>
-        <button id="btn-opening">开场</button>
-        <button id="btn-import-replay" type="button" title="导入“第 N 回合 / 推荐选项 / 我的行动”结构的纯文本正文">导入回合</button>
-        <button id="btn-export-txt" type="button" title="导出当前全部正文和游玩记录为 TXT">正文 TXT</button>
-        <button id="btn-export-play">导出</button>
-        <button id="btn-save-file">存档</button>
-        <button id="btn-load-file">读档</button>
-        <input id="save-file-input" type="file" accept="application/json,.json" hidden>
-        <input id="replay-file-input" type="file" accept=".txt,text/plain" hidden>
-        <button id="btn-new">重新开始</button>
-        <button id="btn-quit">退出</button>
+        <button id="btn-side-collapse" class="desktop-only ghost" type="button" title="收起右侧状态栏，让正文更宽">收起状态栏 ›</button>
       </div>
     </div>
     <div id="log"></div>
@@ -1408,8 +1408,22 @@
         <textarea id="input" placeholder="你要做什么？（Enter 发送，Shift+Enter 换行）"></textarea>
         <button class="primary" id="send">行动</button>
       </div>
+      <div id="game-tools">
+        <span class="hint" id="tb-save">自动存档</span>
+        <button id="btn-opening" type="button" title="查看剧本开场">开场</button>
+        <button id="btn-import-replay" type="button" title="导入“第 N 回合 / 推荐选项 / 我的行动”结构的纯文本正文">导入回合</button>
+        <button id="btn-export-txt" type="button" title="导出当前全部正文和游玩记录为 TXT">正文 TXT</button>
+        <button id="btn-export-play" type="button">导出</button>
+        <button id="btn-save-file" type="button">存档</button>
+        <button id="btn-load-file" type="button">读档</button>
+        <input id="save-file-input" type="file" accept="application/json,.json" hidden>
+        <input id="replay-file-input" type="file" accept=".txt,text/plain" hidden>
+        <button id="btn-new" type="button">重新开始</button>
+        <button id="btn-quit" type="button">退出</button>
+      </div>
     </div>
   </div>
+  <button id="side-expand" class="side-expand hidden" type="button" title="展开状态栏">‹ 状态</button>
 </section>
 
 <div id="sc-detail-modal" class="hidden">
@@ -1471,10 +1485,11 @@
 
 <script src="/bottom-nav.js?v=20261127-navpages1"></script>
 <script src="/i18n.js?v=20261129-dnd1"></script>
-<script src="/app.js?v=20261129-dnd1"></script>
+<script src="/app.js?v=20261129-gameui1"></script>
 <script src="/vendor/pptxgen.bundle.js?v=3.12.0" async></script>
 </body>
 </html>
+
 
 
 
